@@ -12,6 +12,7 @@ current values, and saves nothing. Not car-tested yet.
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
+- [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
 - [spec/MSD.md](spec/MSD.md): the settings definition format.
 - [apps/mib-cluster-map.msd](apps/mib-cluster-map.msd): first example.
 
