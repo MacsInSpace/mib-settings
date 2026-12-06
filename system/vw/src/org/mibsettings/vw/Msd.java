@@ -1,0 +1,282 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+package org.mibsettings.vw;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.util.Vector;
+
+/**
+ * Reads settings definitions (.msd, spec/MSD.md) and kv stores. Runs on the unit's J9 (CDC/Foundation 1.1): no
+ * String.split or regex, no StringBuilder, no generics. Never throws to the caller for a bad file: the app is skipped
+ * and the reason logged.
+ */
+final class Msd {
+    static final int MAX_FILE = 65536;
+
+    /** One registered app. */
+    static final class App {
+        String id = "";
+        String title = "";
+        String storeType = "";
+        String store = "";
+        final Vector items = new Vector();   // Item
+        final java.util.Hashtable values = new java.util.Hashtable();
+        boolean installed;
+    }
+
+    /** One element: switch, tristate, choice, slider, info (groups and actions are not rows in this build). */
+    static final class Item {
+        String type = "";
+        String key = "";
+        String label = "";
+        String[] values = new String[0];
+        String[] names = new String[0];
+        int min, max, step;
+        String apply = "reboot";
+    }
+
+    private Msd() {
+    }
+
+    /** Every *.msd in dir, sorted by file name; bad ones are skipped. */
+    static App[] loadAll(File dir) {
+        String[] files = dir.list();
+        Vector apps = new Vector();
+        if (files == null) {
+            return new App[0];
+        }
+        sort(files);
+        for (int i = 0; i < files.length; i++) {
+            if (!files[i].endsWith(".msd")) {
+                continue;
+            }
+            try {
+                App app = parse(new File(dir, files[i]));
+                readStore(app);
+                apps.addElement(app);
+            } catch (Throwable error) {
+                UiLog.log(new StringBuffer("MSD_SKIPPED ").append(files[i]).toString(), error);
+            }
+        }
+        App[] result = new App[apps.size()];
+        apps.copyInto(result);
+        return result;
+    }
+
+    static App parse(File file) throws Exception {
+        if (file.length() > MAX_FILE) {
+            throw new IllegalStateException("file too large");
+        }
+        App app = new App();
+        Item item = null;
+        boolean inApp = false;
+        BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"));
+        try {
+            String line;
+            int n = 0;
+            while ((line = in.readLine()) != null) {
+                n++;
+                String[] t = tokens(line);
+                if (t.length == 0) {
+                    continue;
+                }
+                boolean indented = line.charAt(0) == ' ' || line.charAt(0) == '\t';
+                if (!indented) {
+                    if (t.length != 2) {
+                        throw new IllegalStateException(new StringBuffer("line ").append(n).append(": one name").toString());
+                    }
+                    item = null;
+                    inApp = false;
+                    if (t[0].equals("app")) {
+                        if (app.id.length() > 0) {
+                            throw new IllegalStateException("two app elements");
+                        }
+                        app.id = t[1];
+                        inApp = true;
+                    } else if (isRow(t[0])) {
+                        item = new Item();
+                        item.type = t[0];
+                        item.key = t[1];
+                        app.items.addElement(item);
+                    }
+                    // group and action: not shown in this build
+                    continue;
+                }
+                if (inApp) {
+                    if (t[0].equals("title") && t.length == 2) {
+                        app.title = t[1];
+                    } else if (t[0].equals("store") && t.length == 3) {
+                        app.storeType = t[1];
+                        app.store = t[2];
+                    }
+                } else if (item != null) {
+                    property(item, t, n);
+                }
+            }
+        } finally {
+            in.close();
+        }
+        if (app.id.length() == 0 || app.store.length() == 0 || !app.store.startsWith("/")) {
+            throw new IllegalStateException("app id or store missing");
+        }
+        if (app.title.length() == 0) {
+            app.title = app.id;
+        }
+        for (int i = 0; i < app.items.size(); i++) {
+            check((Item) app.items.elementAt(i));
+        }
+        return app;
+    }
+
+    static boolean isRow(String type) {
+        return type.equals("switch") || type.equals("tristate") || type.equals("choice") || type.equals("slider")
+                || type.equals("info");
+    }
+
+    private static void property(Item item, String[] t, int n) {
+        String name = t[0];
+        if (name.equals("label") && t.length == 2) {
+            item.label = t[1];
+        } else if (name.equals("values")) {
+            item.values = rest(t);
+        } else if (name.equals("names")) {
+            item.names = rest(t);
+        } else if (name.equals("on") && t.length == 2) {
+            item.values = put(item.values, 0, t[1]);
+        } else if (name.equals("off") && t.length == 2) {
+            item.values = put(item.values, 1, t[1]);
+        } else if (name.equals("apply") && t.length == 2) {
+            item.apply = t[1];
+        } else if (name.equals("limits") && t.length == 4) {
+            item.min = Integer.parseInt(t[1]);
+            item.max = Integer.parseInt(t[2]);
+            item.step = Integer.parseInt(t[3]);
+        }
+    }
+
+    private static void check(Item item) {
+        if (item.label.length() == 0) {
+            item.label = item.key;
+        }
+        if (item.type.equals("switch")) {
+            if (item.values.length != 2 || item.values[0] == null || item.values[1] == null) {
+                throw new IllegalStateException(new StringBuffer(item.key).append(": switch needs on and off").toString());
+            }
+            item.names = new String[] {"On", "Off"};
+        } else if (item.type.equals("tristate") || item.type.equals("choice")) {
+            if (item.values.length < 2) {
+                throw new IllegalStateException(new StringBuffer(item.key).append(": values").toString());
+            }
+            if (item.names.length != item.values.length) {
+                item.names = item.values;
+            }
+        } else if (item.type.equals("slider")) {
+            if (item.step <= 0 || item.min >= item.max) {
+                throw new IllegalStateException(new StringBuffer(item.key).append(": limits").toString());
+            }
+        }
+    }
+
+    /** kv store: KEY=VALUE lines, last one wins, comments ignored. A missing file means "not installed". */
+    static void readStore(App app) {
+        app.values.clear();
+        app.installed = false;
+        if (!app.storeType.equals("kv")) {
+            return;
+        }
+        File file = new File(app.store);
+        if (!file.isFile() || file.length() > MAX_FILE) {
+            return;
+        }
+        BufferedReader in = null;
+        try {
+            in = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"));
+            String line;
+            while ((line = in.readLine()) != null) {
+                int eq = line.indexOf('=');
+                if (eq <= 0 || line.charAt(0) == '#') {
+                    continue;
+                }
+                app.values.put(line.substring(0, eq).trim(), line.substring(eq + 1).trim());
+            }
+            app.installed = true;
+        } catch (Throwable error) {
+            UiLog.log(new StringBuffer("STORE_READ_FAILED ").append(app.store).toString(), error);
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                    // read only
+                }
+            }
+        }
+    }
+
+    /** Words of a line: double quotes group, # outside quotes ends the line. */
+    static String[] tokens(String line) {
+        Vector out = new Vector();
+        StringBuffer word = null;
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted) {
+                if (c == '"') {
+                    quoted = false;
+                } else {
+                    word.append(c);
+                }
+            } else if (c == '"') {
+                if (word == null) {
+                    word = new StringBuffer();
+                }
+                quoted = true;
+            } else if (c == '#') {
+                break;
+            } else if (c == ' ' || c == '\t') {
+                if (word != null) {
+                    out.addElement(word.toString());
+                    word = null;
+                }
+            } else {
+                if (word == null) {
+                    word = new StringBuffer();
+                }
+                word.append(c);
+            }
+        }
+        if (word != null) {
+            out.addElement(word.toString());
+        }
+        String[] result = new String[out.size()];
+        out.copyInto(result);
+        return result;
+    }
+
+    private static String[] rest(String[] t) {
+        String[] r = new String[t.length - 1];
+        System.arraycopy(t, 1, r, 0, r.length);
+        return r;
+    }
+
+    private static String[] put(String[] a, int index, String value) {
+        String[] r = new String[Math.max(a.length, 2)];
+        System.arraycopy(a, 0, r, 0, a.length);
+        r[index] = value;
+        return r;
+    }
+
+    private static void sort(String[] a) {
+        for (int i = 1; i < a.length; i++) {
+            String v = a[i];
+            int j = i - 1;
+            while (j >= 0 && a[j].compareTo(v) > 0) {
+                a[j + 1] = a[j];
+                j--;
+            }
+            a[j + 1] = v;
+        }
+    }
+}

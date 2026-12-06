@@ -1,0 +1,8 @@
+# build output: the jar contains a patched factory HMI class; never commit it
+build/
+# drafts for the owner to post
+outreach/
+# fetched by tools/fetch_asm.sh (hash-checked)
+third_party/asm/*.jar
+.DS_Store
+__pycache__/

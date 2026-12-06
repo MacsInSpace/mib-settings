@@ -1,0 +1,157 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+package org.mibsettings.vw;
+
+import de.vw.mib.view.internal.AbstractViewHandler;
+import de.vw.mib.widgets.models.ViewModel;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.Hashtable;
+
+/**
+ * Entry points called from the factory AbstractViewHandler (ui/patcher/PatchMenuHook.java). Every view of the HMI
+ * passes through them, so the work for a view that is not ours is one name compare (attach) or one empty-table test.
+ * Each call site in the factory class is also wrapped in catch (Throwable) by the patcher: nothing from here, not even
+ * a missing class, reaches the HMI.
+ *
+ *   init(boolean) start-> attach   (widget tree built, before the factory View.init; also after deinit -> init
+ *                                    without a new setup, which the factory does on some screen-area paths)
+ *   activate()    end  -> refresh
+ *   deinit()      end  -> detach
+ *   destroy()     end  -> detach
+ *   fatalError()  start-> failure
+ *
+ * Switches: /tmp/mib-settings-ui-off (RAM) keeps every view factory until the next start. A lifecycle error in our view
+ * sets it; the page stays in the tree until the factory's own deinit/destroy, whose end hook detaches it, so the
+ * factory teardown (clone destruction through our clone factory, listener deregistration) runs over a consistent tree.
+ * The uninstaller removes the package (lsd.sh line and jar).
+ *
+ * mib-settings: the apps folder is <HMI dir>/lsd/mibsettings/apps, found from the HMI's own start option
+ * de.vw.mib.resources.directory (<HMI dir>/lsd/Resources/). If that folder is missing the view stays factory.
+ */
+public final class MenuHook {
+    static final String VIEW_NAME = "SMI_SETUP_MAIN";
+    static String offSwitch = "/tmp/mib-settings-ui-off";
+    static String appsDir = null;
+    private static final Hashtable PAGES = new Hashtable();
+    private static boolean disabled;
+
+    private MenuHook() {
+    }
+
+    /** <HMI dir>/lsd/mibsettings/apps, or null when the HMI start option is missing. */
+    static File apps() {
+        if (appsDir != null) {
+            return new File(appsDir);
+        }
+        String resources = System.getProperty("de.vw.mib.resources.directory");
+        if (resources == null || resources.length() == 0) {
+            return null;
+        }
+        File lsd = new File(resources).getParentFile();
+        return lsd == null ? null : new File(new File(lsd, "mibsettings"), "apps");
+    }
+
+    public static void attach(AbstractViewHandler handler) {
+        try {
+            if (disabled) {
+                return;
+            }
+            ViewModel view = handler.getView();
+            if (view == null || !VIEW_NAME.equals(view.get_name()) || PAGES.containsKey(handler)) {
+                return;
+            }
+            if (new File(offSwitch).exists()) {
+                UiLog.log("OFF_SWITCH present, view stays factory");
+                return;
+            }
+            File apps = apps();
+            if (apps == null || !apps.isDirectory()) {
+                UiLog.log("NO_APPS_DIR view stays factory:", String.valueOf(apps));
+                return;
+            }
+            long started = System.currentTimeMillis();
+            SettingsPage page = new SettingsPage(view, new Pages(apps));
+            page.attach();
+            PAGES.put(handler, page);
+            UiLog.log("ATTACH_MS", String.valueOf(System.currentTimeMillis() - started));
+        } catch (Throwable error) {
+            UiLog.log("ATTACH_FAILED view stays factory:", error);
+        }
+    }
+
+    public static void refresh(AbstractViewHandler handler) {
+        if (PAGES.isEmpty()) {
+            return;
+        }
+        try {
+            SettingsPage page = (SettingsPage) PAGES.get(handler);
+            if (page != null) {
+                page.activated();
+            }
+        } catch (Throwable error) {
+            UiLog.log("REFRESH_FAILED", error);
+        }
+    }
+
+    public static void detach(AbstractViewHandler handler) {
+        if (PAGES.isEmpty()) {
+            return;
+        }
+        try {
+            SettingsPage page = (SettingsPage) PAGES.remove(handler);
+            if (page != null) {
+                page.detach();
+            }
+        } catch (Throwable error) {
+            UiLog.log("DETACH_FAILED", error);
+        }
+    }
+
+    /**
+     * A lifecycle error in a view that has our page: no page again until the next start, and the stack in the log.
+     * The page is NOT detached here: the factory fatalError only logs and the lifecycle goes on, and View.deInit must
+     * still find our page, popup and entry clones (with our clone factory) in the tree. The end-of-deinit and
+     * end-of-destroy hooks detach it as usual.
+     */
+    public static void failure(AbstractViewHandler handler, RuntimeException error) {
+        try {
+            if (PAGES.isEmpty() || !PAGES.containsKey(handler)) {
+                return;
+            }
+            turnOff();
+            StringWriter text = new StringWriter();
+            error.printStackTrace(new PrintWriter(text));
+            UiLog.log("VIEW_LIFECYCLE_FAILURE page off until restart:", text.toString());
+        } catch (Throwable ignored) {
+            // diagnostics only
+        }
+    }
+
+    /** No page in any view attached from now on, and none until the next unit start (the RAM off switch). */
+    static void turnOff() {
+        disabled = true;
+        try {
+            FileOutputStream marker = new FileOutputStream(offSwitch);
+            marker.close();
+        } catch (Throwable ignored) {
+            // the flag above still holds for this HMI run
+        }
+    }
+
+    // ---- host tests ----
+
+    static int attachedCount() {
+        return PAGES.size();
+    }
+
+    static SettingsPage pageOf(AbstractViewHandler handler) {
+        return (SettingsPage) PAGES.get(handler);
+    }
+
+    static void resetForTest() {
+        PAGES.clear();
+        disabled = false;
+    }
+}

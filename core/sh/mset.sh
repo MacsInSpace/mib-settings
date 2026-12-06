@@ -1,0 +1,233 @@
+#!/bin/ksh
+# mib-settings setter/reader for the unit (pdksh 5.2.14 safe: no set -e, no
+# expr results of 0, no arrays, no $(( )) side effects relied on).
+#
+#   mset.sh show [APP]          print current values (GEM console screen)
+#   mset.sh get APP KEY         print one value
+#   mset.sh set APP KEY VALUE   validate -> check -> back up -> write -> read back
+#
+# Root = the directory this script is in; apps register APP.idx in ROOT/apps.
+# Only the kv store is implemented in this draft.
+
+case "$0" in
+    */*) ROOT=${0%/*} ;;
+    *)   ROOT=. ;;
+esac
+APPS="$ROOT/apps"
+LOG=${MSET_LOG:-/tmp/mib-settings.log}
+LOCKDIR=${MSET_LOCKDIR:-/tmp}
+LOG_MAX=65536
+
+log()
+{
+    if [ -f "$LOG" ]; then
+        SZ=$(ls -l "$LOG" 2>/dev/null | awk '{print $5}')
+        if [ -n "$SZ" ] && [ "$SZ" -gt "$LOG_MAX" ]; then
+            mv -f "$LOG" "$LOG.old" 2>/dev/null
+        fi
+    fi
+    echo "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) $*" >> "$LOG" 2>/dev/null
+    return 0
+}
+
+# same_file A B: the unit has no cmp or diff; compare text files line by line
+same_file()
+{
+    awk 'NR == FNR { a[FNR] = $0; n = FNR; next }
+         { if (a[FNR] != $0) d = 1; m = FNR }
+         END { if (d || m != n) exit 1 }' "$1" "$2"
+}
+
+fail()
+{
+    echo "FAILED: $*"
+    log "FAILED: $*"
+    exit 1
+}
+
+# load_app APP: reads ROOT/apps/APP.idx into STORE_TYPE, STORE, REMOUNT, NOTIFY
+load_app()
+{
+    case "$1" in
+        ''|*[!a-z0-9-]*) fail "bad app id '$1'" ;;
+    esac
+    IDX="$APPS/$1.idx"
+    [ -f "$IDX" ] || fail "$1 is not registered"
+    STORE_TYPE= STORE= REMOUNT= NOTIFY=
+    while read -r W1 W2 W3 REST; do
+        case "$W1" in
+            store)   STORE_TYPE=$W2; STORE=$W3 ;;
+            remount) REMOUNT=$W2 ;;
+            notify)  NOTIFY=$W2 ;;
+        esac
+    done < "$IDX"
+    [ "$STORE_TYPE" = kv ] || fail "$1: store type '$STORE_TYPE' not supported yet"
+    case "$STORE" in
+        /*) ;;
+        *) fail "$1: store path must be absolute" ;;
+    esac
+    return 0
+}
+
+# kv_get KEY: last KEY= line wins, like a shell sourcing the file
+kv_get()
+{
+    sed -n "s/^$1=//p" "$STORE" 2>/dev/null | tail -1 | sed 's/[ 	]*$//'
+}
+
+# check_value KEY VALUE: sets APPLY; fails unless VALUE is allowed by the index
+check_value()
+{
+    FOUND=
+    while read -r T K A REST; do
+        [ "$K" = "$1" ] || continue
+        FOUND=$T
+        APPLY=$A
+        case "$T" in
+            C)
+                for V in $REST; do
+                    [ "$V" = "$2" ] && return 0
+                done
+                fail "$1: '$2' is not one of: $REST"
+                ;;
+            R)
+                set -- "$1" "$2" $REST
+                case "$2" in
+                    ''|-|*[!0-9-]*|?*-*) fail "$1: '$2' is not a whole number" ;;
+                esac
+                [ "$2" -ge "$3" ] && [ "$2" -le "$4" ] || fail "$1: $2 is outside $3..$4"
+                if [ $((($2 - $3) % $5)) -ne 0 ]; then
+                    fail "$1: $2 is not on a step of $5 from $3"
+                fi
+                return 0
+                ;;
+            I) fail "$1 is read-only" ;;
+        esac
+    done < "$IDX"
+    fail "$1 is not a setting of this app"
+}
+
+lock()
+{
+    LOCK="$LOCKDIR/mset-$APP.lock"
+    if ! mkdir "$LOCK" 2>/dev/null; then
+        fail "another change to $APP is running (remove $LOCK if a reboot didn't)"
+    fi
+    trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+    return 0
+}
+
+writable()
+{
+    T="$STORE.mset-probe"
+    if ( : > "$T" ) 2>/dev/null; then
+        rm -f "$T"
+        return 0
+    fi
+    return 1
+}
+
+cmd_set()
+{
+    APP=$1 KEY=$2 VAL=$3
+    [ -n "$KEY" ] && [ -n "$VAL" ] || fail "usage: set APP KEY VALUE"
+    load_app "$APP"
+    check_value "$KEY" "$VAL"
+
+    # check
+    [ -f "$STORE" ] && [ ! -L "$STORE" ] || fail "$APP is not installed ($STORE missing)"
+    N=$(grep -c "^$KEY=" "$STORE")
+    [ "$N" -le 1 ] || fail "$KEY appears $N times in $STORE; fix by hand first"
+    OLD=$(kv_get "$KEY")
+    if [ "$OLD" = "$VAL" ]; then
+        echo "$KEY is already $VAL"
+        return 0
+    fi
+    lock
+    if ! writable; then
+        [ -n "$REMOUNT" ] || fail "$STORE is read-only"
+        mount -uw "$REMOUNT" 2>/dev/null
+        writable || fail "$STORE is read-only (remount of $REMOUNT failed)"
+    fi
+
+    # back up (once per boot), and prove the copy
+    BOOTMARK="$LOCKDIR/mset-$APP.backed-up"
+    if [ ! -f "$BOOTMARK" ]; then
+        cp -p "$STORE" "$STORE.mset-bak" 2>/dev/null &&
+            same_file "$STORE" "$STORE.mset-bak" || fail "backup of $STORE failed; nothing changed"
+        : > "$BOOTMARK"
+        log "$APP: backup $STORE.mset-bak"
+    fi
+
+    # write
+    NEW="$STORE.mset-new"
+    if [ "$N" -eq 1 ]; then
+        sed "s|^$KEY=.*|$KEY=$VAL|" "$STORE" > "$NEW" || { rm -f "$NEW"; fail "write failed"; }
+    else
+        { cat "$STORE" && echo "$KEY=$VAL"; } > "$NEW" || { rm -f "$NEW"; fail "write failed"; }
+    fi
+    L1=$(wc -l < "$STORE") L2=$(wc -l < "$NEW")
+    if [ "$N" -eq 1 ] && [ "$L1" -ne "$L2" ]; then
+        rm -f "$NEW"
+        fail "line count changed ($L1 -> $L2); nothing changed"
+    fi
+    sync
+    mv -f "$NEW" "$STORE" || { rm -f "$NEW"; fail "could not replace $STORE"; }
+    sync
+
+    # read back
+    GOT=$(kv_get "$KEY")
+    if [ "$GOT" != "$VAL" ]; then
+        cp -p "$STORE.mset-bak" "$STORE" 2>/dev/null
+        fail "read back '$GOT', expected '$VAL'; backup restored"
+    fi
+    log "$APP: $KEY $OLD -> $VAL"
+    case "$APPLY" in
+        live)    echo "$KEY = $VAL" ;;
+        connect) echo "$KEY = $VAL (next phone connection)" ;;
+        install) echo "$KEY = $VAL (takes effect after the next install)" ;;
+        *)       echo "$KEY = $VAL (takes effect after a unit restart)" ;;
+    esac
+    if [ -n "$NOTIFY" ] && [ -x "$NOTIFY" ]; then
+        "$NOTIFY" "$KEY" "$VAL" >/dev/null 2>&1
+    fi
+    return 0
+}
+
+cmd_get()
+{
+    load_app "$1"
+    [ -f "$STORE" ] || fail "$1 is not installed"
+    kv_get "$2"
+}
+
+cmd_show()
+{
+    if [ -z "$1" ]; then
+        for F in "$APPS"/*.idx; do
+            [ -f "$F" ] || continue
+            A=${F##*/}
+            ( cmd_show "${A%.idx}" )
+        done
+        return 0
+    fi
+    load_app "$1"
+    echo "== $1"
+    if [ ! -f "$STORE" ]; then
+        echo "   not installed"
+        return 0
+    fi
+    while read -r T K REST; do
+        case "$T" in
+            C|R|I) echo "   $K = $(kv_get "$K")" ;;
+        esac
+    done < "$IDX"
+    return 0
+}
+
+case "$1" in
+    set)  cmd_set "$2" "$3" "$4" ;;
+    get)  cmd_get "$2" "$3" ;;
+    show) cmd_show "$2" ;;
+    *)    echo "usage: $0 show [APP] | get APP KEY | set APP KEY VALUE"; exit 2 ;;
+esac

@@ -1,0 +1,53 @@
+# mib-settings (working name)
+
+A shared settings app for MIB2 High head units (MHI2: VW, Skoda, SEAT, Audi).
+Mods register their options with one small text file; owners get one place on the
+unit to see and change them, as a native page in the factory menus.
+
+Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640), read-only:
+App-Connect > Settings > "Add-on settings" shows the registered apps and their
+current values, and saves nothing. Not car-tested yet.
+
+- [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
+  families, what GEM can and can't do, checks against real firmware.
+- [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
+- [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
+- [spec/MSD.md](spec/MSD.md): the settings definition format.
+- [apps/mib-cluster-map.msd](apps/mib-cluster-map.msd): first example.
+
+## Build
+
+Needs JDK 11+, Python 3, and a converted `lsd.jar` of the target firmware made with
+[luka-dev/jxe2jar](https://github.com/luka-dev/jxe2jar) at commit `9eeb45bb` (other
+converters give broken class files for this). Firmware files are never in this repo.
+
+```sh
+sh tools/fetch_asm.sh                                   # ASM 9.7, hash-checked
+system/vw/build.sh <converted lsd.jar> build/vw         # patch, RefCheck, verify, host tests
+sh tools/package_vw.sh                                  # build/sd/MibSettings for the card
+sh tests/test_mset.sh                                   # setter tests
+python3 tools/msd.py apps/mib-cluster-map.msd build     # check a definition
+```
+
+The setter and installer tests also run under the unit's own shell (pdksh 5.2.14);
+see the comments at the top of `tests/*.sh`.
+
+## Layout
+
+```
+apps/        (1) one .msd per app
+core/sh/     mset.sh: the setter for the unit (check -> back up -> write -> read back)
+system/vw/   (2) VW page: src/, patcher/, buildtools/, test/, sd/ (installer)
+system/...   audi-evo/, audi-old/ (planned)
+tools/       msd.py, package_vw.sh, fetch_asm.sh
+tests/
+```
+
+## Credits
+
+GPL-3.0-or-later. The VW page, patcher, build tools and host tests are adapted from
+[chrzanowy/mhi2-aid-carplay](https://github.com/chrzanowy/mhi2-aid-carplay) (`ui`,
+`buildtools`; commit in `system/vw/UPSTREAM.txt`), whose page technique comes from
+[omonob/MHI2-Carplay-Maps](https://github.com/omonob/MHI2-Carplay-Maps) `vc-menu`.
+Design ideas from tomasz-twardzicki, harman-f and kamgurgul (see FINDINGS.md).
+ASM is BSD-3 (fetched, not included).
