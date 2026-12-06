@@ -15,6 +15,8 @@ current values, and saves nothing. Not car-tested yet.
 - [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the MHI2Q / A4 B9 front-end plan.
 - [docs/SAVING.md](docs/SAVING.md): how the page will save (phase 3 research).
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
+- [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
+  traps learned on real cars (J9, converters, lsd.sh, the unit's shell, mounts, power).
 - [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md): **for app authors**: register your settings.
 - [spec/MSD.md](spec/MSD.md): the settings definition format.
 - [examples/](examples): chrzanowy's, tomasz's and kamgurgul's options as definitions

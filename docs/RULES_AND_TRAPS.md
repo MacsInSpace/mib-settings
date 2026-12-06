@@ -1,0 +1,129 @@
+# Rules and traps for MIB2 High mods
+
+What we learned the hard way, mostly on the maintainer's Golf (`MHI2_ER_VWG13_P4521`,
+MU1367) while building mib-cluster-map and this framework. Each entry: the trap, what
+happens, the rule. Many of them cost a trip to the car, so please add yours.
+
+## Java on the unit (J9, CDC / Foundation 1.1)
+
+- **`"a" + b` doesn't run.** javac compiles string `+` to `StringBuilder`, which the
+  unit's class library doesn't have. You get `NoClassDefFoundError` in the car and
+  nothing on the Mac. Use `new StringBuffer(a).append(b).toString()`. Also missing:
+  `String.split`, regex, generics at run time, `ProcessBuilder`. Our build rejects
+  any helper class that references `StringBuilder`.
+- **Class file version.** The unit's own patch jars are version 46. Compile with
+  `--release 8`, convert or check, and fail the build on anything above 49.
+- **Patch only a class you've pinned.** Hash the factory class you patch (sha256 of the
+  converted class) and refuse to build against any other. Different trains have
+  different classes under the same name.
+- **Guard every hook.** Wrap each hook in `catch (Throwable)` and fall back to the stock
+  behaviour. A hook that throws in a class every screen uses takes the whole HMI down.
+  `Throwable`, not `Exception`: a missing class (card pulled while running) is an
+  `Error`.
+- **Never block the HMI event thread.** File writes, `Process.waitFor()` and remounts
+  go on a worker thread; the UI shows "saving" until it reports back.
+
+## Converting the firmware (`lsd.jxe` -> jar)
+
+- **Use luka-dev/jxe2jar at `9eeb45bb`.** adi961's older converter gives class files
+  that look fine but are wrong: version 50, and methods whose `max_locals` is smaller
+  than their arguments (`init(boolean)`: 1 local, 2 arguments). ASM's analyser rejects
+  them ("Trying to set an inexistant local variable"); a patch built on them may still
+  load and then fail in the car. With the luka-dev output, P4521's
+  `AbstractViewHandler` is byte-identical to the MU1161/K4525 one others have patched.
+- **The skin's view files don't convert.** `Resources/skinN/viewhandler.zip` holds one
+  `.jxe` per screen (`Sgm.jxe` = HOME, `Ssm_5458.jxe` = App-Connect setup). The same
+  converter produces a broken constant pool for them (`javap`: "unexpected tag").
+  Constants (view and list target ids) can still be read straight from the bytes,
+  little-endian.
+- **Never commit firmware.** Converted jars, `lsd.jxe`, skin files and the unit's
+  `lsd.sh` stay local. Tests that need them say where to mount them.
+
+## Two mods, one class
+
+- **Only one copy of a class loads.** `-Xbootclasspath/p:` puts jars in front of the
+  firmware; the first jar on the path that has `AbstractViewHandler` wins and every
+  other copy is silently ignored. chrzanowy's and tomasz's pages each ship one, so
+  with both installed one page disappears. This is the reason for a shared framework.
+  Installers should look for the other known copies and refuse, saying which.
+
+## lsd.sh (how the HMI starts)
+
+- **Back up, change one line, check, then move.** Copy `lsd.sh` aside once, write the
+  new file next to it, check it is the old file plus exactly your line, `sync`, `mv`,
+  then read it back. A broken `lsd.sh` is a black screen.
+- **Keep the jar on the card while testing.** Load it with
+  `if [ -f "<card>/X.jar" ]; then BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:<card>/X.jar"; fi`
+  so card out + restart = stock HMI, no SSH needed.
+- **Layouts differ.** VW lsd.sh: `-Xbootclasspath/a:/ifs/lsd.jxe` plus `/p:` lines
+  before the `$J9` line. Audi AU57x (A6/A7 C7.5): `-Xbootclasspath:$BOOTCLASSPATH` built
+  line by line. AU37x / K3346: every jar in `lsd/jars/` is loaded. Detect, don't assume.
+- **`LD_PRELOAD` is set for the HMI.** VW lsd.sh exports
+  `LD_PRELOAD=/lib/libecpp-ne.so.4:/mnt/app/root/lib-target/libcgdrv.so` (the graphics
+  driver). Anything the HMI starts inherits it.
+- `BASE_DIR` is `/eso/hmi` normally and `/ramdisk/hmi` during a software update (SWDL).
+
+## Running a script from the HMI
+
+- `Runtime.exec(String[] argv, String[] envp)` is there; `ProcessBuilder` isn't.
+- **Fixed argv, never a command line built from values.** No `sh -c "... " + value`.
+- **Clean environment**: pass `envp` with only `PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin`
+  (no `LD_PRELOAD`).
+- Read stdout and stderr to the end and close all three streams, or the child blocks on
+  a full pipe and the HMI leaks handles. Set a time limit and `destroy()` after it.
+
+## The unit's shell
+
+- **`/bin/sh` is PD KSH 5.2.14** (1999). A block (`if`/`case`/`for`/`{ }`) whose last
+  command is a false `A && B` stops a `set -e` script right there; dash, bash, mksh and
+  ksh93 don't. Benches on a Mac passed every time; cars failed four times. End such
+  blocks with an explicit `if`, or `|| true`.
+- **Missing on some units:** `printf`, `tr`, `cmp`, `diff`, `seq`, `cut`, `sort`. `grep`
+  has no `-a`/`-o`, and `\|` alternation isn't reliable. `expr` exists but exits 1 when
+  the result is 0. Use `awk` for comparisons and arithmetic text work.
+- Test scripts under the real shell: mibtoolbox's `mib-unit-sim` image builds
+  pdksh 5.2.14 from source (`docker run ... /bin/unit-ksh script.sh`).
+
+## Files, mounts and power
+
+- **Card mount points vary:** `/fs/sda0`, `/fs/sdb0`, `/fs/usb0` depending on the slot
+  and the car; during SWDL the final script gets `/net/mmx.mibhigh.net/fs/sda0` (the
+  full node name). Find your own folder (`dirname "$0"`), never fix a path, and grep
+  the whole package (menus, docs, configs) when you fix one.
+- **`/mnt/app` is read-only.** `mount -uw /mnt/app` before writing; remount only what you
+  need. A read-only image is mounted inside `/mnt/app/eso/lib`, so `df <path>` there
+  reports the wrong filesystem: pick the `df -k` line by mount point.
+- `/tmp` is `/dev/shmem`: RAM, empty after every start. Good for off switches and logs,
+  not for settings. `/mnt/system` is tiny (about 572 KB free on P4521).
+- **Power can go at any moment** (ignition off mid-write). Write a temp file, `sync`,
+  rename over the old one, read it back. Keep the previous copy. tomasz goes further:
+  every settings file has a generation counter and a crc32, written as `.pending`,
+  checked, then rotated, with `.previous` as the fallback. If you rewrite such a file
+  without updating the checksum, the app throws your change away.
+- **Cap your logs.** A log that grows forever fills the flash.
+
+## Settings and menus
+
+- **GEM (the green menu) can't read files.** Its data sources are DSI persistence and
+  `sys` (run a script, show its console). It can run your scripts, not show your
+  config values.
+- **"auto" may already be resolved.** mib-cluster-map's installer rewrites every `auto`
+  in the installed conf to a real value, and the hook treats an unknown value as off.
+  Writing `auto` into that file means off. Know which copy your setting edits.
+- **Screens differ:** VW 1280x640 (Golf) and 800x480 (MU1367 units tomasz targets); older
+  Audi Setup is 800x480. Check the size and leave the menu stock if it isn't one you
+  built for.
+- **Audi has two widget families.** MHI2Q / evo high (`de.esolutions.hmi.widgets.audi.evo`)
+  and older AU57x (`de.audi.tghu.hmi.view`) share the `de.audi.atip` model layer but not
+  the widgets; code for one doesn't load on the other.
+- **Always leave an off switch**: a file in `/tmp` the hook checks before touching
+  anything (`/tmp/mib-settings-ui-off` here).
+
+## Working with a car
+
+- **One SSH session over the car's Wi-Fi?** Don't run Wi-Fi commands (`ifconfig`,
+  `wpa_cli`, `uaputl`, `pfctl`) in it; you cut your own link.
+- After a car run, read the result file the script left on the card *before* judging
+  what the screen showed.
+- Software-update installs end on a "Version back documentation / Start diagnostic
+  tester" screen; that's normal, press Cancel.

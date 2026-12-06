@@ -25,6 +25,8 @@ choice YOUR_MODE
     apply    connect
 ```
 
+Before you ship anything to a car, read [RULES_AND_TRAPS.md](RULES_AND_TRAPS.md).
+
 Full format: [spec/MSD.md](../spec/MSD.md). Worked examples: [apps/](../apps) (shipped)
 and [examples/](../examples) (three other projects' options, written from their repos).
 
