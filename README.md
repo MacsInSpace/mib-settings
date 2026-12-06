@@ -12,6 +12,8 @@ current values, and saves nothing. Not car-tested yet.
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
+- [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the MHI2Q / A4 B9 front-end plan.
+- [docs/SAVING.md](docs/SAVING.md): how the page will save (phase 3 research).
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
 - [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md): **for app authors**: register your settings.
 - [spec/MSD.md](spec/MSD.md): the settings definition format.
