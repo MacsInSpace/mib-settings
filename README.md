@@ -13,7 +13,10 @@ current values, and saves nothing. Not car-tested yet.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
+- [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md): **for app authors**: register your settings.
 - [spec/MSD.md](spec/MSD.md): the settings definition format.
+- [examples/](examples): chrzanowy's, tomasz's and kamgurgul's options as definitions
+  (written from their repos, not by them).
 - [apps/mib-cluster-map.msd](apps/mib-cluster-map.msd): first example.
 
 ## Build
@@ -27,6 +30,7 @@ sh tools/fetch_asm.sh                                   # ASM 9.7, hash-checked
 system/vw/build.sh <converted lsd.jar> build/vw         # patch, RefCheck, verify, host tests
 sh tools/package_vw.sh                                  # build/sd/MibSettings for the card
 sh tests/test_mset.sh                                   # setter tests
+python3 tests/test_msd.py                               # definition checks
 python3 tools/msd.py apps/mib-cluster-map.msd build     # check a definition
 ```
 

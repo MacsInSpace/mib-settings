@@ -58,7 +58,7 @@ info GAL_VC_CONTEXT
 
 action savelogs
     label    "Save logs to SD"
-    run      "/fs/sda0/ClusterMap/GEM/savelogs.sh"
+    run      "card:ClusterMap/GEM/savelogs.sh"
 ```
 
 | Element | Required | Optional |
@@ -76,3 +76,55 @@ action savelogs
 
 A value not in `values` / outside `limits` is shown as "other: VALUE" and is never
 rewritten unless the owner picks a new one.
+
+`run`: a path on the unit, or `card:FOLDER/FILE` for a script on the app's SD card.
+Cards mount at `/fs/sda0`, `/fs/sdb0` or `/fs/usb0` depending on the slot, so a fixed
+card path is refused; the page finds the card that holds `FOLDER/FILE`.
+
+## Stores per setting (version 1.1)
+
+The app's `store` is the default. A setting can have its own, for apps that keep
+each option in its own file (as tomasz's, kamgurgul's and chrzanowy's do):
+
+```
+choice SPEEDLIMIT_MODE
+    label    "Speed limit"
+    store    file "/mnt/persist/pmcp/native-speedlimit-mode"   # whole file is the value
+    values   off turnto street
+    missing  off            # what no file (or no line) means; writing it removes the file
+
+switch AA_MAP
+    label    "Android Auto map on the cockpit"
+    store    flag "/mnt/app/root/aa_cluster.off"                # the file's presence is the value
+    on       absent
+    off      present
+
+switch WIRELESS_CARPLAY
+    label    "Wireless CarPlay"
+    store    kv "/mnt/icab/persistent/cpmap-ui/wireless-carplay.state"
+    field    enabled        # the key inside the file (default: the setting's KEY)
+    on       true
+    off      false
+
+choice LAYOUT
+    ...
+    alias    leftAligned left    # a raw value read as one of the values (repeatable)
+```
+
+| Property | Meaning |
+|---|---|
+| `store kv\|file\|flag PATH` | where this setting lives; must be on the unit |
+| `field NAME` | the key inside a `kv` file |
+| `missing VALUE` | the value when the file or key isn't there; must be one of `values` |
+| `alias RAW VALUE` | another spelling of a value the app accepts when reading |
+| `writer PATH` | (app or setting) the app's own setter, run as `writer KEY VALUE` |
+
+`flag` holds switches only, with `on`/`off` set to `absent`/`present`.
+
+Use `writer` when a plain write isn't enough: the file carries a checksum or a
+generation counter, a change must touch several files, or the app refuses changes in
+some states. The framework still checks the value against the definition, takes the
+lock and logs; the writer does the write.
+
+Until the setter supports these, `msd.py` marks every setting with its own store or a
+writer as `X KEY` in the index, and `mset.sh` refuses to change it. The page shows it.

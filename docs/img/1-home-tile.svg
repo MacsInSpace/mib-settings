@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="640" fill="#0b0d10"/>
+<rect width="1280" height="78" fill="#15181d"/>
+<text x="40" y="51" fill="#fff" font-size="30">HOME</text>
+<text x="1250" y="50" fill="#8a9099" font-size="24" text-anchor="end">12:34</text>
+<rect x="70" y="120" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="155" y="165" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="195" y="300" fill="#fff" font-size="24" text-anchor="middle">Radio</text>
+<rect x="360" y="120" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="445" y="165" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="485" y="300" fill="#fff" font-size="24" text-anchor="middle">Media</text>
+<rect x="650" y="120" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="735" y="165" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="775" y="300" fill="#fff" font-size="24" text-anchor="middle">Phone</text>
+<rect x="940" y="120" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="1025" y="165" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="1065" y="300" fill="#fff" font-size="24" text-anchor="middle">Nav</text>
+<rect x="70" y="360" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="155" y="405" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="195" y="540" fill="#fff" font-size="24" text-anchor="middle">Car</text>
+<rect x="360" y="360" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="445" y="405" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="485" y="540" fill="#fff" font-size="24" text-anchor="middle">App-Connect</text>
+<rect x="650" y="360" width="250" height="210" rx="10" fill="#171a1f" stroke="#2a2f36" stroke-width="2"/>
+<rect x="735" y="405" width="80" height="80" rx="8" fill="#2a2f36"/>
+<text x="775" y="540" fill="#fff" font-size="24" text-anchor="middle">Setup</text>
+<rect x="940" y="360" width="250" height="210" rx="10" fill="#1e2a38" stroke="#4fa3ff" stroke-width="2"/>
+<circle cx="1065" cy="445" r="46" fill="none" stroke="#fff" stroke-width="6"/>
+<text x="1065" y="540" fill="#fff" font-size="24" text-anchor="middle">Add-on settings</text>
+<text x="70" y="608" fill="#8a9099" font-size="20">Grey tiles stand for the stock ones; only the circle tile is ours (next step, after the page test).</text>
+<text x="1260" y="626" fill="#c0392b" font-size="18" text-anchor="end">MOCKUP - drawn on the Mac, not from the unit</text>
+</svg>

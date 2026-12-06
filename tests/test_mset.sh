@@ -95,6 +95,13 @@ setup
 M show | grep -q '^   GAL_VC_CONTEXT = 70$' && ok || bad "show all"
 [ "$(M get mib-cluster-map GAL_PLAYER_DECODER)" = sw ] && ok || bad "get ignores commented line"
 
+# a key kept in the app's own format (index line X): refused, nothing written
+setup
+awk '/^C GAL_SECONDARY_UI_THEME / { print "X GAL_SECONDARY_UI_THEME own-store" } { print }' \
+    "$T/root/apps/mib-cluster-map.idx" > "$T/idx" && mv "$T/idx" "$T/root/apps/mib-cluster-map.idx"
+OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
+[ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && [ ! -f "$C.mset-bak" ] && ok || bad "own-store key refused: $OUT"
+
 rm -rf "$T"
 echo "mset: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

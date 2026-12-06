@@ -77,8 +77,11 @@ Only what the reference apps already use:
 | `store` | Layout | Used by |
 |---|---|---|
 | `kv FILE` | `KEY=VALUE` lines; comments and unknown lines kept as they are | ours, chrzanowy |
-| `dir DIR` | one file per key, file content = value (cap 192 bytes) | tomasz, harman-f, chrzanowy |
+| `dir DIR` | one file per key, file content = value (cap 192 bytes) | harman-f, chrzanowy, kamgurgul |
 | `flag DIR` | key on = file absent, off = file `KEY` present (or the reverse) | kamgurgul |
+
+Per-setting stores, `field`, `missing`, `alias` and an app `writer` (spec 1.1) cover
+tomasz's checksummed files and kamgurgul's mixed files; see spec/MSD.md.
 
 DSIPersistence is deliberately not a backend in v1 (no backup path, unit storage).
 

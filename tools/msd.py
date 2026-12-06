@@ -13,8 +13,12 @@ ELEMENTS = {"app", "group", "switch", "tristate", "choice", "slider", "info", "a
 APPLY = {"live", "connect", "reboot", "install"}
 LEVEL = {"normal", "advanced"}
 SAFE = re.compile(r"^[A-Za-z0-9_.:/+-]+$")  # no spaces, quotes or shell characters
+REPEATABLE = {"alias"}
+ITEM_STORES = {"kv", "file", "flag"}
 APP_ID = re.compile(r"^[a-z0-9-]+$")
 KEY = re.compile(r"^[A-Za-z0-9_.-]+$")
+# cards mount at /fs/sda0, /fs/sdb0, /fs/usb0 ... depending on the slot; never fix one
+CARD_FIXED = re.compile(r"^/fs/(sd|usb)[a-z0-9]*/")
 
 
 class MsdError(Exception):
@@ -41,7 +45,10 @@ def parse(path):
         else:
             if cur is None:
                 raise MsdError(f"{path}:{n}: property before any element")
-            cur["props"][toks[0]] = toks[1:]
+            if toks[0] in REPEATABLE:
+                cur["props"].setdefault(toks[0], []).append(toks[1:])
+            else:
+                cur["props"][toks[0]] = toks[1:]
     return validate(path, elems)
 
 
@@ -78,6 +85,8 @@ def validate(path, elems):
     st = app["props"].get("store")
     if not st or len(st) != 2 or st[0] not in ("kv", "dir", "flag") or not st[1].startswith("/"):
         raise MsdError(f"{path}: app needs store kv|dir|flag /absolute/path")
+    if CARD_FIXED.match(st[1]):
+        raise MsdError(f"{path}: the store must be on the unit, not on a card")
     one(app, "title")
     seen = set()
     level = "normal"
@@ -102,6 +111,31 @@ def validate(path, elems):
         if ap not in APPLY:
             raise MsdError(f"line {e['line']}: apply {ap}")
         e["apply"] = ap
+        own = p.get("store")
+        e["own"] = None
+        if own is not None and t in ("switch", "tristate", "choice", "slider", "info"):
+            if len(own) != 2 or own[0] not in ITEM_STORES or not own[1].startswith("/") or not SAFE.match(own[1]):
+                raise MsdError(f"line {e['line']}: store kv|file|flag /absolute/path")
+            if CARD_FIXED.match(own[1]):
+                raise MsdError(f"line {e['line']}: the store must be on the unit, not on a card")
+            e["own"] = own
+        kind = own[0] if e["own"] else st[0]
+        fld = one(e, "field", False)
+        if fld is not None and (kind != "kv" or not KEY.match(fld)):
+            raise MsdError(f"line {e['line']}: field is only for a kv store")
+        miss = one(e, "missing", False)
+        w = one(e, "writer", False) or one(app, "writer", False)
+        if w is not None and (not w.startswith("/") or not SAFE.match(w) or CARD_FIXED.match(w)):
+            raise MsdError(f"line {e['line']}: writer must be a /path on the unit")
+        e["writer"] = w
+        aliases = p.get("alias") or []
+        for a in aliases:
+            if len(a) != 2:
+                raise MsdError(f"line {e['line']}: alias RAW VALUE")
+        if kind == "flag" and t not in ("switch", "info"):
+            raise MsdError(f"line {e['line']}: a flag store only holds switches")
+        if kind == "flag" and t == "switch" and sorted([one(e, "on"), one(e, "off")]) != ["absent", "present"]:
+            raise MsdError(f"line {e['line']}: flag switch: on and off are absent / present")
         if t == "switch":
             e["values"] = [one(e, "on"), one(e, "off")]
             e["names"] = ["On", "Off"]
@@ -125,14 +159,21 @@ def validate(path, elems):
             e["limits"] = (lo, hi, step)
         elif t == "action":
             run = one(e, "run")
-            if not run.startswith("/") or not SAFE.match(run):
-                raise MsdError(f"line {e['line']}: run must be an absolute path without spaces")
+            if not SAFE.match(run) or not (run.startswith("/") or run.startswith("card:")):
+                raise MsdError(f"line {e['line']}: run must be /path on the unit or card:FOLDER/FILE, no spaces")
+            if CARD_FIXED.match(run):
+                raise MsdError(f"line {e['line']}: don't fix the card's mount point; use card:{run.split('/', 3)[-1]}")
         for v in e.get("values", []):
             if not SAFE.match(v):
                 raise MsdError(f"line {e['line']}: value {v!r} has characters that aren't allowed")
         d = one(e, "default", False)
         if d is not None and "values" in e and d not in e["values"]:
             raise MsdError(f"line {e['line']}: default {d} not in values")
+        if miss is not None and "values" in e and miss not in e["values"]:
+            raise MsdError(f"line {e['line']}: missing {miss} not in values")
+        for a in aliases:
+            if "values" in e and a[1] not in e["values"]:
+                raise MsdError(f"line {e['line']}: alias {a[0]} -> {a[1]}: not one of the values")
     return elems
 
 
@@ -145,6 +186,9 @@ def index(elems):
             out.append(f"{k} {p[k][0]}")
     for e in elems[1:]:
         t = e["type"]
+        if t in ("switch", "tristate", "choice", "slider") and (e.get("own") or e.get("writer")):
+            # stores this mset.sh doesn't write itself yet; it refuses these keys
+            out.append(f"X {e['name']} own-store")
         if t in ("switch", "tristate", "choice"):
             out.append(f"C {e['name']} {e['apply']} " + " ".join(e["values"]))
         elif t == "slider":

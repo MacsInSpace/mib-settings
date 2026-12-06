@@ -102,8 +102,8 @@ info GAL_SECONDARY_FPS
 
 action status
     label    "Status and compatibility check"
-    run      "/fs/sda0/ClusterMap/GEM/status.sh"
+    run      "card:ClusterMap/GEM/status.sh"
 
 action savelogs
     label    "Save logs to SD"
-    run      "/fs/sda0/ClusterMap/GEM/savelogs.sh"
+    run      "card:ClusterMap/GEM/savelogs.sh"

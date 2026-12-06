@@ -1,0 +1,17 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings definitions
+        run: python3 tests/test_msd.py
+      - name: Setter (mset.sh)
+        run: |
+          python3 tools/msd.py apps/mib-cluster-map.msd build
+          sh tests/test_mset.sh
+          # BusyBox-like strictness: also under dash
+          SH=dash sh tests/test_mset.sh
+      - name: Shell syntax
+        run: for f in core/sh/*.sh system/*/sd/*.sh tools/*.sh tests/*.sh; do sh -n "$f" || exit 1; done

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" font-family="Helvetica, Arial, sans-serif">
+<rect width="1280" height="640" fill="#0b0d10"/>
+<rect width="1280" height="78" fill="#15181d"/>
+<text x="40" y="51" fill="#fff" font-size="30">Cluster map</text>
+<text x="1250" y="50" fill="#8a9099" font-size="24" text-anchor="end">12:34</text>
+<text x="50" y="146" fill="#fff" font-size="30">Phone map on the cockpit</text>
+<text x="1220" y="146" fill="#9aa4b0" font-size="26" text-anchor="end">On</text>
+<text x="1240" y="146" fill="#9aa4b0" font-size="28" text-anchor="middle">&#8250;</text>
+<line x1="40" x2="1240" y1="183" y2="183" stroke="#2a2f36"/>
+<rect x="20" y="183" width="1240" height="86" rx="6" fill="#1e2a38" stroke="#4fa3ff" stroke-width="2"/>
+<text x="50" y="237" fill="#fff" font-size="30">Day/night</text>
+<text x="1220" y="237" fill="#9aa4b0" font-size="26" text-anchor="end">Follow the headlights</text>
+<text x="1240" y="237" fill="#9aa4b0" font-size="28" text-anchor="middle">&#8250;</text>
+<line x1="40" x2="1240" y1="274" y2="274" stroke="#2a2f36"/>
+<text x="50" y="328" fill="#fff" font-size="30">Start-up splash</text>
+<text x="1220" y="328" fill="#9aa4b0" font-size="26" text-anchor="end">On</text>
+<text x="1240" y="328" fill="#9aa4b0" font-size="28" text-anchor="middle">&#8250;</text>
+<line x1="40" x2="1240" y1="365" y2="365" stroke="#2a2f36"/>
+<text x="50" y="419" fill="#fff" font-size="30">More</text>
+<text x="1220" y="419" fill="#9aa4b0" font-size="26" text-anchor="end">Part 1 of 4</text>
+<text x="1240" y="419" fill="#9aa4b0" font-size="28" text-anchor="middle">&#8250;</text>
+<line x1="40" x2="1240" y1="456" y2="456" stroke="#2a2f36"/>
+<text x="1260" y="626" fill="#c0392b" font-size="18" text-anchor="end">MOCKUP - drawn on the Mac, not from the unit</text>
+</svg>

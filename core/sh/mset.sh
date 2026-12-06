@@ -102,6 +102,7 @@ check_value()
                 return 0
                 ;;
             I) fail "$1 is read-only" ;;
+            X) fail "$1 is kept in the app's own file format; this mset.sh can't change it yet" ;;
         esac
     done < "$IDX"
     fail "$1 is not a setting of this app"
