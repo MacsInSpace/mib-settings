@@ -14,6 +14,14 @@ LSD_DIR=/mnt/app/eso/hmi/lsd
     grep "Current train" /net/rcc/dev/shmem/version.txt /dev/shmem/version.txt 2>/dev/null | head -1
     echo "--- lsd.sh line"
     grep -n '# mib-settings' "$LSD_DIR/lsd.sh" || echo "(none)"
+    echo "--- loaded by the running menu software (its command line)"
+    if pidin arg 2>/dev/null | grep -q 'MibSettings.jar'; then
+        echo "MibSettings.jar loaded: yes"
+    elif pidin arg 2>/dev/null | grep -q 'lsd.jxe'; then
+        echo "MibSettings.jar loaded: no (the menu software started without it)"
+    else
+        echo "MibSettings.jar loaded: unknown (pidin gave no menu software line)"
+    fi
     echo "--- jar on card"
     ls -l "$HERE/MibSettings.jar" 2>&1
     echo "--- registered apps"

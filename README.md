@@ -6,7 +6,7 @@ unit to see and change them, as a native page in the factory menus.
 
 Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640), read-only:
 App-Connect > Settings > "Add-on settings" shows the registered apps and their
-current values, and saves nothing. Not car-tested yet.
+current values, and saves nothing. First car install on 8 Dec stopped at the train check (fixed); retest pending.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
@@ -22,6 +22,27 @@ current values, and saves nothing. Not car-tested yet.
 - [examples/](examples): chrzanowy's, tomasz's and kamgurgul's options as definitions
   (written from their repos, not by them).
 - [apps/mib-cluster-map.msd](apps/mib-cluster-map.msd): first example.
+
+## What it will look like
+
+Mockups, drawn on the Mac to show the plan, not screenshots from a unit. The circle is a
+placeholder icon.
+
+**VW / Skoda / SEAT (1280x640)**
+
+| HOME tile (next step) | App-Connect > Settings | Registered apps |
+|---|---|---|
+| ![HOME tile](docs/img/1-home-tile.png) | ![App-Connect settings](docs/img/2-app-connect-settings.png) | ![App list](docs/img/3-app-list.png) |
+
+| An app's page | A choice (read-only in the first build) |
+|---|---|
+| ![Cluster map page](docs/img/4-cluster-map-p1.png) | ![Choice](docs/img/5-choice-readonly.png) |
+
+**Older Audi MMI: A6/A7 C7.5, A3 8V (800x480)**
+
+| Setup MMI > Add-on settings | An app's page |
+|---|---|
+| ![Audi Setup MMI](docs/img/6-audi-setup-mmi.png) | ![Audi add-on page](docs/img/7-audi-addon-page.png) |
 
 ## Build
 

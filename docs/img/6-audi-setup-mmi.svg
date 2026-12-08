@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" font-family="Helvetica, Arial, sans-serif">
+<rect width="800" height="480" fill="#000"/>
+<rect width="800" height="56" fill="#0d0d0d"/>
+<text x="30" y="38" fill="#fff" font-size="24">Setup MMI</text>
+<text x="770" y="37" fill="#8a8a8a" font-size="20" text-anchor="end">12:34</text>
+<g font-size="22" fill="#d8d8d8">
+<text x="100" y="112">Display</text>
+<text x="100" y="162">Language</text>
+<text x="100" y="212">Date and time</text>
+<text x="100" y="262">Units</text>
+<text x="100" y="312">System maintenance</text>
+</g>
+<g stroke="#222"><line x1="79" x2="686" y1="128" y2="128"/><line x1="79" x2="686" y1="178" y2="178"/><line x1="79" x2="686" y1="228" y2="228"/><line x1="79" x2="686" y1="278" y2="278"/><line x1="79" x2="686" y1="328" y2="328"/></g>
+<rect x="79" y="328" width="607" height="50" fill="#3a0a0f" stroke="#c4001a" stroke-width="2"/>
+<circle cx="113" cy="353" r="13" fill="none" stroke="#fff" stroke-width="3"/>
+<text x="140" y="361" fill="#fff" font-size="22">Add-on settings</text>
+<text x="680" y="361" fill="#fff" font-size="26" text-anchor="end">&#8250;</text>
+<text x="30" y="430" fill="#8a8a8a" font-size="15">Older Audi MMI (A6/A7 C7.5, A3 8V), 800x480: one row added to the factory Setup list (screen 110024).</text>
+<text x="30" y="450" fill="#8a8a8a" font-size="15">The stock rows are examples; the circle row is ours.</text>
+<text x="780" y="472" fill="#c0392b" font-size="13" text-anchor="end">MOCKUP - drawn on the Mac, not from the unit</text>
+</svg>

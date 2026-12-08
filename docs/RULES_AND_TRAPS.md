@@ -127,3 +127,10 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   what the screen showed.
 - Software-update installs end on a "Version back documentation / Start diagnostic
   tester" screen; that's normal, press Cancel.
+- **The unit reports a numbered train**: `version.txt` says `MHI2_ER_VWG13_P4521_2`,
+  not `MHI2_ER_VWG13_P4521`. Match a pinned train as the name or the name plus
+  `_<digits>`, never exactly, and test with the string the unit really prints (our
+  first car test refused its own target unit on an exact match).
+- **Status should say what is running, not only what is installed.** A line in
+  `lsd.sh` proves nothing about the menu software that started; `pidin arg` shows
+  whether the jar is on its command line.

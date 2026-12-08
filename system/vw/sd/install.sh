@@ -63,7 +63,8 @@ say "Train: $TRAIN"
 PINNED=no
 while read -r T; do
     case "$T" in ''|'#'*) continue ;; esac
-    if [ "$T" = "$TRAIN" ]; then PINNED=yes; fi
+    # units report a numbered variant of the train: MHI2_ER_VWG13_P4521_2
+    case "$TRAIN" in "$T"|"$T"_[0-9]*) PINNED=yes ;; esac
 done < "$HERE/TRAINS"
 [ "$PINNED" = yes ] || fail "this build is made for the trains in TRAINS only. Yours is $TRAIN."
 [ -f "$JAR" ] || fail "MibSettings.jar is missing from $HERE"

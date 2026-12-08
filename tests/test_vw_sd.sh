@@ -29,7 +29,8 @@ setup()
     cp "$SRC/apps/mib-cluster-map.msd" "$T/card/MibSettings/apps/"
     cp "$SRC/system/vw/sd/GEM/mib-settings.esd" "$T/card/MibSettings/GEM/"
     cp "$SRC/system/vw/sd/final/"*.sh "$T/card/MibSettings/final/"
-    echo 'Current train = "MHI2_ER_VWG13_P4521"' > "$T/version.txt"
+    # as the unit reports it (#: a car test failed on the exact match)
+    echo "Current train = 'MHI2_ER_VWG13_P4521_2'" > "$T/version.txt"
 }
 run() { MSET_TEST_APP="$T/app" MSET_TEST_VERSION="$T/version.txt" $SH "$T/card/MibSettings/$1" > "$T/out" 2>&1; }
 L="$T/app/eso/hmi/lsd/lsd.sh"
@@ -74,6 +75,15 @@ run uninstall.sh; RC=$?
 same_file "$L" "$T/orig.sh" && ok || bad "uninstall gives back the original lsd.sh"
 [ ! -d "$T/app/eso/hmi/lsd/mibsettings" ] && ok || bad "registrations removed"
 run uninstall.sh; [ $? -eq 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "second uninstall harmless"
+
+# the bare train name is accepted too
+setup; echo 'Current train = "MHI2_ER_VWG13_P4521"' > "$T/version.txt"
+run install.sh; [ $? -eq 0 ] && ok || { bad "bare train refused"; cat "$T/out"; }
+
+# a longer train number is not a variant: refused, nothing written
+setup; echo 'Current train = "MHI2_ER_VWG13_P45210"' > "$T/version.txt"
+run install.sh; RC=$?
+[ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "P45210 must be refused (rc=$RC)"
 
 # refusals: nothing written
 setup; echo 'Current train = "MHI2_ER_VWG11_K3342"' > "$T/version.txt"
