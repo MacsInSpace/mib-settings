@@ -43,18 +43,21 @@ awk '/# mib-settings$/ { s = 1; next } s && /^\$J9 / { f = 1 } { s = 0 } END { e
 [ $(($(wc -l < "$L") - $(wc -l < "$T/orig.sh"))) -eq 1 ] && ok || bad "only one line more"
 same_file "$T/orig.sh" "$T/app/eso/hmi/lsd/lsd.sh.before_MibSettings" && ok || bad "backup is the original"
 [ -f "$T/app/eso/hmi/lsd/mibsettings/apps/mib-cluster-map.msd" ] && ok || bad "app registered"
-grep -q "$T/card/MibSettings/MibSettings.jar" "$L" && ok || bad "line points at the card's jar (path from the script's own folder)"
+UJ="$T/app/eso/hmi/lsd/jars/MibSettings.jar"
+same_file "$T/card/MibSettings/MibSettings.jar" "$UJ" && ok || bad "jar copied to the unit's jars folder"
+! grep '# mib-settings$' "$L" | grep -q "$T/card/MibSettings/MibSettings.jar" && ok || bad "line does not load the jar from the card (not mounted at boot)"
+grep '# mib-settings$' "$L" | grep -q -- "-Dmibsettings.card=$T/card/MibSettings\"" && ok || bad "line passes the card folder for the OFF switch"
 
-# the line itself, run by the unit's shell: jar there -> on the path; card out -> not
+# the line itself, run by the unit's shell with lsd.sh's BASE_DIR: jar there -> on the path; gone -> not
 LINE=$(grep '# mib-settings$' "$L")
-OUT=$($SH -c "BOOTCLASSPATH=X; $LINE
+OUT=$($SH -c "BASE_DIR=$T/app/eso/hmi; BOOTCLASSPATH=X; $LINE
 echo \"\$BOOTCLASSPATH\"")
-[ "$OUT" = "X -Xbootclasspath/p:$T/card/MibSettings/MibSettings.jar" ] && ok || bad "jar present: $OUT"
-mv "$T/card/MibSettings/MibSettings.jar" "$T/jar.away"
-OUT=$($SH -c "BOOTCLASSPATH=X; $LINE
+[ "$OUT" = "X -Xbootclasspath/p:$UJ -Dmibsettings.card=$T/card/MibSettings" ] && ok || bad "jar present: $OUT"
+mv "$UJ" "$T/jar.away"
+OUT=$($SH -c "BASE_DIR=$T/app/eso/hmi; BOOTCLASSPATH=X; $LINE
 echo \"\$BOOTCLASSPATH\"")
-[ "$OUT" = "X" ] && ok || bad "card out: stock class path: $OUT"
-mv "$T/jar.away" "$T/card/MibSettings/MibSettings.jar"
+[ "$OUT" = "X" ] && ok || bad "jar gone: stock class path: $OUT"
+mv "$T/jar.away" "$UJ"
 
 # again: nothing doubled
 cp "$L" "$T/after1.sh"
@@ -72,9 +75,19 @@ fi
 
 run uninstall.sh; RC=$?
 [ $RC -eq 0 ] && ok || { bad "uninstall rc=$RC"; cat "$T/out"; }
+[ ! -f "$UJ" ] && ok || bad "uninstall removes the jar from the unit"
 same_file "$L" "$T/orig.sh" && ok || bad "uninstall gives back the original lsd.sh"
 [ ! -d "$T/app/eso/hmi/lsd/mibsettings" ] && ok || bad "registrations removed"
 run uninstall.sh; [ $? -eq 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "second uninstall harmless"
+
+# a unit with the first test build's line (jar on the card): replaced, not doubled
+setup
+awk '/^\$J9 / && !d { print "if [ -f \"/fs/sda0/MibSettings/MibSettings.jar\" ]; then BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:/fs/sda0/MibSettings/MibSettings.jar\"; fi # mib-settings"; d = 1 } { print }' "$T/orig.sh" > "$L"
+run install.sh; [ $? -eq 0 ] && ok || { bad "upgrade install"; cat "$T/out"; }
+[ "$(grep -c '# mib-settings' "$L")" = 1 ] && ok || bad "upgrade: one line"
+! grep -q '/fs/sda0/MibSettings/MibSettings.jar' "$L" && ok || bad "upgrade: the card-path line is gone"
+grep -v '# mib-settings$' "$L" > "$T/rest.sh"; same_file "$T/rest.sh" "$T/orig.sh" && ok || bad "upgrade: nothing else changed"
+grep -q 'earlier mib-settings line replaced' "$T/out" && ok || bad "upgrade reported"
 
 # the bare train name is accepted too
 setup; echo 'Current train = "MHI2_ER_VWG13_P4521"' > "$T/version.txt"

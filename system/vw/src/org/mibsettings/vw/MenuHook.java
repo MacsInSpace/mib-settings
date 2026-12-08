@@ -22,7 +22,8 @@ import java.util.Hashtable;
  *   destroy()     end  -> detach
  *   fatalError()  start-> failure
  *
- * Switches: /tmp/mib-settings-ui-off (RAM) keeps every view factory until the next start. A lifecycle error in our view
+ * Switches: <card>/MibSettings/OFF (the owner's, see cardOffFile) keeps the view factory while the file is there.
+ * /tmp/mib-settings-ui-off (RAM) keeps every view factory until the next start. A lifecycle error in our view
  * sets it; the page stays in the tree until the factory's own deinit/destroy, whose end hook detaches it, so the
  * factory teardown (clone destruction through our clone factory, listener deregistration) runs over a consistent tree.
  * The uninstaller removes the package (lsd.sh line and jar).
@@ -38,6 +39,29 @@ public final class MenuHook {
     private static boolean disabled;
 
     private MenuHook() {
+    }
+
+    /**
+     * The owner's off switch on the card: a file named OFF (any case, any extension, as Windows may add
+     * .txt) in the card folder the installer passed as -Dmibsettings.card. Read when our screen opens, not
+     * at boot: the unit mounts the SD card after the HMI has started. Null when there is none, or no card.
+     */
+    static String cardOffFile() {
+        String card = System.getProperty("mibsettings.card");
+        if (card == null || card.length() == 0) {
+            return null;
+        }
+        String[] names = new File(card).list();
+        if (names == null) {
+            return null;
+        }
+        for (int i = 0; i < names.length; i++) {
+            String n = names[i].toLowerCase();
+            if (n.equals("off") || n.startsWith("off.")) {
+                return new File(card, names[i]).getPath();
+            }
+        }
+        return null;
     }
 
     /** <HMI dir>/lsd/mibsettings/apps, or null when the HMI start option is missing. */
@@ -64,6 +88,11 @@ public final class MenuHook {
             }
             if (new File(offSwitch).exists()) {
                 UiLog.log("OFF_SWITCH present, view stays factory");
+                return;
+            }
+            String cardOff = cardOffFile();
+            if (cardOff != null) {
+                UiLog.log("CARD_OFF present, view stays factory:", cardOff);
                 return;
             }
             File apps = apps();

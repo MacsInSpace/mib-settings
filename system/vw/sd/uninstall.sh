@@ -1,6 +1,6 @@
 #!/bin/sh
 # mib-settings VW test build: take the settings page out again.
-# Removes exactly the one "# mib-settings" line from lsd.sh and the registrations.
+# Removes exactly the "# mib-settings" line from lsd.sh, then the jar and the registrations.
 # The lsd.sh backup (lsd.sh.before_MibSettings) is kept.
 PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
@@ -47,6 +47,11 @@ if [ "$N" -gt 0 ]; then
     say "lsd.sh: mib-settings line removed (previous copy: $SAVED)."
 else
     say "lsd.sh has no mib-settings line."
+fi
+# the jar only after the line is gone (lsd.sh never points at a missing file, and if it
+# did, its if-test skips it)
+if [ -f "$LSD_DIR/jars/MibSettings.jar" ]; then
+    rm -f "$LSD_DIR/jars/MibSettings.jar" && say "Jar removed from $LSD_DIR/jars."
 fi
 if [ -d "$LSD_DIR/mibsettings" ]; then
     rm -rf "$LSD_DIR/mibsettings" && say "Registrations removed."

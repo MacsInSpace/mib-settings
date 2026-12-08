@@ -28,8 +28,11 @@ LSD_DIR=/mnt/app/eso/hmi/lsd
     if [ -f /tmp/mibsettings_final.txt ]; then
         echo "(taken during the software update: this is the menu software from BEFORE the restart)"
     fi
-    echo "--- jar on card"
+    echo "--- jar on the unit / on the card"
+    ls -l "$LSD_DIR/jars/MibSettings.jar" 2>&1
     ls -l "$HERE/MibSettings.jar" 2>&1
+    echo "--- owner's off switch on the card (OFF file)"
+    ls "$HERE" 2>/dev/null | grep -i -e '^off$' -e '^off[.]' || echo "(none)"
     echo "--- registered apps"
     ls -l "$LSD_DIR/mibsettings/apps" 2>&1
     echo "--- green menu screen"

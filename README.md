@@ -6,7 +6,7 @@ unit to see and change them, as a native page in the factory menus.
 
 Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640), read-only:
 App-Connect > Settings > "Add-on settings" shows the registered apps and their
-current values, and saves nothing. First car install on 8 Dec stopped at the train check (fixed); retest pending.
+current values, and saves nothing. Car tests on 8 Dec: installs on the unit, but the jar was on the SD card, which the unit mounts after the menu software starts; it is now copied to the unit. Retest pending.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.

@@ -1,10 +1,13 @@
 #!/bin/sh
 # mib-settings VW test build: add the settings page to App-Connect > Settings.
 #
-# Test-mode safety: the jar stays on this SD card. lsd.sh gets ONE line that adds it
-# only when the file is there:
-#   if [ -f "<card>/MibSettings/MibSettings.jar" ]; then BOOTCLASSPATH=...; fi # mib-settings
-# Take the card out and restart the unit = stock HMI, no shell needed.
+# The jar is copied to the unit (lsd/jars, beside the other mods' jars) and lsd.sh gets
+# ONE line that adds it, with the card folder for the owner's off switch:
+#   if [ -f "$BASE_DIR/lsd/jars/MibSettings.jar" ]; then BOOTCLASSPATH=...; fi # mib-settings
+# Not from the card: the unit mounts the SD card after lsd.sh has started the HMI, so a
+# card path is never there at boot (first car test, 8 Dec 2026).
+# Way back without a shell: a file named OFF in this card folder keeps the factory
+# screen (read when the screen opens), or the green menu / UNINSTALL file uninstall.
 #
 # Rule: check -> back up -> write -> read back. Nothing is written until every
 # check has passed. The unit's shell is pdksh 5.2.14: no set -e, no cmp/diff.
@@ -27,12 +30,13 @@ NEW=$LSD_DIR/lsd.sh.mset_new
 BACKUP=$LSD_DIR/lsd.sh.before_MibSettings
 APPS=$LSD_DIR/mibsettings/apps
 JAR=$HERE/MibSettings.jar
+UNIT_JAR=$LSD_DIR/jars/MibSettings.jar
 # green menu screen: shipped with /fs/sda0 paths, installed pointing at this card
 ESD_SRC=$HERE/GEM/mib-settings.esd
 ENGDEFS=$APP/eso/hmi/engdefs
 ESD=$ENGDEFS/mib-settings.esd
 MARK='# mib-settings'
-LINE="if [ -f \"$JAR\" ]; then BOOTCLASSPATH=\"\$BOOTCLASSPATH -Xbootclasspath/p:$JAR\"; fi $MARK"
+LINE="if [ -f \"\$BASE_DIR/lsd/jars/MibSettings.jar\" ]; then BOOTCLASSPATH=\"\$BOOTCLASSPATH -Xbootclasspath/p:\$BASE_DIR/lsd/jars/MibSettings.jar -Dmibsettings.card=$HERE\"; fi $MARK"
 WRITABLE=0
 
 say() { echo "$*"; echo "$*" >> "$RESULT"; }
@@ -73,8 +77,9 @@ case "$JAR" in *' '*|*'"'*) fail "card path has a space or quote: $JAR" ;; esac
 grep -q '^\$J9 ' "$LSD" || fail "no Java launch line in lsd.sh (not the VW layout)"
 grep -q 'Xbootclasspath/a:/ifs/lsd.jxe' "$LSD" || fail "no main class path line in lsd.sh (not the VW layout)"
 if grep -q 'find \$BASE_DIR/lsd/jars' "$LSD"; then fail "Audi lsd.sh layout; this build is VW only"; fi
-if grep -q "$MARK" "$LSD"; then
-    say "Already installed (lsd.sh has the mib-settings line)."
+OLD_LINES=$(grep -c "$MARK" "$LSD")
+if [ "$OLD_LINES" -eq 1 ] && awk -v l="$LINE" '$0 == l { f = 1 } END { exit f ? 0 : 1 }' "$LSD"; then
+    say "Already installed (lsd.sh has this mib-settings line)."
     INSTALLED_LINE=1
 else
     INSTALLED_LINE=0
@@ -84,11 +89,24 @@ for other in pmcp-ui.jar settings-v2 cpmap-settings; do
         fail "lsd.sh loads $other, another settings page that replaces the same factory class. Remove it first."
     fi
 done
-[ -d "$APPS" ] || [ -d "$LSD_DIR" ] || fail "missing $LSD_DIR"
+[ -d "$LSD_DIR/jars" ] || fail "missing $LSD_DIR/jars"
+JAR_KB=$(( ($(wc -c < "$JAR") + 1023) / 1024 ))
+FREE_KB=$(df -k "$LSD_DIR/jars" 2>/dev/null | awk 'NR == 2 { print $4 }')
+case "$FREE_KB" in ''|*[!0-9]*) FREE_KB= ;; esac
+if [ -n "$FREE_KB" ] && [ "$FREE_KB" -lt $((JAR_KB + 256)) ]; then
+    fail "not enough room in $LSD_DIR/jars (${FREE_KB} KB free, needs $((JAR_KB + 256)) KB)"
+fi
 
 # ---- write ----
 app_rw || fail "could not make $APP writable"
 WRITABLE=1
+
+# the jar first: the line only loads it when it is there
+cp "$JAR" "$UNIT_JAR.mset_new" || fail "could not copy the jar to $LSD_DIR/jars"
+same_file "$JAR" "$UNIT_JAR.mset_new" || { rm -f "$UNIT_JAR.mset_new"; fail "jar copy does not match the card's"; }
+mv -f "$UNIT_JAR.mset_new" "$UNIT_JAR" || fail "could not put the jar in place"
+chmod 644 "$UNIT_JAR" 2>/dev/null
+say "Jar: $UNIT_JAR"
 
 if [ "$INSTALLED_LINE" -eq 0 ]; then
     if [ ! -f "$BACKUP" ]; then
@@ -102,14 +120,18 @@ if [ "$INSTALLED_LINE" -eq 0 ]; then
     else
         say "Backup: $BACKUP"
     fi
-    awk -v l="$LINE" '/^\$J9 / && !d { print l; d = 1 } { print }' "$LSD" > "$NEW" || fail "could not write $NEW"
-    # the new file is the old one plus exactly our line, before the first launch line
-    awk -v l="$LINE" '
+    # an older build's line (the card path) goes; ours goes before the first launch line
+    awk -v l="$LINE" -v m="$MARK" '
+        { t = $0; if (substr(t, length(t) - length(m) + 1) == m && index(t, "if [ -f ") == 1) next }
+        /^\$J9 / && !d { print l; d = 1 } { print }' "$LSD" > "$NEW" || fail "could not write $NEW"
+    # the new file is the old one without its mib-settings lines, plus exactly our line
+    awk -v l="$LINE" -v m="$MARK" '
         FNR == 1 { file++ }
-        file == 2 && $0 == l { added++; next }
-        file == 1 { a[++n] = $0; next }
-        { if (a[++m] != $0) bad = 1 }
-        END { exit (bad || m != n || added != 1) ? 1 : 0 }' "$LSD" "$NEW" || fail "check of the new lsd.sh failed"
+        file == 1 { t = $0; if (substr(t, length(t) - length(m) + 1) == m && index(t, "if [ -f ") == 1) next; a[++n] = $0; next }
+        $0 == l { added++; next }
+        { if (a[++k] != $0) bad = 1 }
+        END { exit (bad || k != n || added != 1) ? 1 : 0 }' "$LSD" "$NEW" || fail "check of the new lsd.sh failed"
+    if [ "$OLD_LINES" -gt 0 ]; then say "lsd.sh: the earlier mib-settings line replaced."; fi
     awk -v l="$LINE" '$0 == l { s = 1; next } s && /^\$J9 / { ok = 1 } s { s = 0 } END { exit ok ? 0 : 1 }' "$NEW" ||
         fail "our line is not directly before the Java launch line"
     chmod 755 "$NEW" 2>/dev/null
@@ -142,5 +164,6 @@ say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit (hold the power button ~10 s), then open"
 say "App-Connect > Settings > Add-on settings."
-say "To go back to stock: take this card out and restart, or run uninstall.sh."
+say "To keep the factory screen: put a file named OFF in $HERE (read when the screen opens)."
+say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

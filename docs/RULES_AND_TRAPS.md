@@ -52,9 +52,12 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
 - **Back up, change one line, check, then move.** Copy `lsd.sh` aside once, write the
   new file next to it, check it is the old file plus exactly your line, `sync`, `mv`,
   then read it back. A broken `lsd.sh` is a black screen.
-- **Keep the jar on the card while testing.** Load it with
-  `if [ -f "<card>/X.jar" ]; then BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:<card>/X.jar"; fi`
-  so card out + restart = stock HMI, no SSH needed.
+- **The SD card is not mounted yet when lsd.sh runs.** A jar loaded from the card
+  (`if [ -f "/fs/sda0/X.jar" ] ...`) is skipped at every boot: the unit mounts the card
+  after the HMI has started (VW P4521, first car test, 8 Dec 2026). Copy the jar to
+  `lsd/jars/` and load it from `$BASE_DIR/lsd/jars/`, like the other mods. For a way
+  back without SSH, read an off-switch file on the card when your screen opens (the card
+  is mounted by then), and keep an uninstall that runs from the software update.
 - **Layouts differ.** VW lsd.sh: `-Xbootclasspath/a:/ifs/lsd.jxe` plus `/p:` lines
   before the `$J9` line. Audi AU57x (A6/A7 C7.5): `-Xbootclasspath:$BOOTCLASSPATH` built
   line by line. AU37x / K3346: every jar in `lsd/jars/` is loaded. Detect, don't assume.

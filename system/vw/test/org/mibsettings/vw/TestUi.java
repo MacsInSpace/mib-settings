@@ -44,6 +44,7 @@ public final class TestUi {
         otherViewsUntouched();
         offSwitchAndFailure();
         noAppsDir();
+        cardOffSwitch();
         System.out.println("UI_HOST_PASS " + checks);
     }
 
@@ -333,6 +334,30 @@ public final class TestUi {
         HostRuntime.call(handler, "destroy");
         factoryState(t, "after destroy");
         check(readLog().indexOf("PAGE_DETACHED failures=0") >= 0, "clean detach logged");
+    }
+
+    static void cardOffSwitch() throws Exception {
+        java.nio.file.Path card = tmp.resolve("card/MibSettings");
+        Files.createDirectories(card);
+        System.setProperty("mibsettings.card", card.toString());
+        hookEnv("cardoff-none");
+        Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
+        start(HostRuntime.createdHandler(t.view));
+        check(MenuHook.attachedCount() == 1, "card folder without OFF: page attached");
+        Files.write(card.resolve("Off.txt"), new byte[0]);
+        hookEnv("cardoff");
+        Tree u = tree("SMI_SETUP_MAIN", 1280, 640, true);
+        start(HostRuntime.createdHandler(u.view));
+        check(MenuHook.attachedCount() == 0, "OFF file on the card keeps the view factory");
+        factoryState(u, "card off");
+        check(readLog().indexOf("CARD_OFF present") >= 0, "card off logged");
+        System.setProperty("mibsettings.card", tmp.resolve("no-card-here").toString());
+        hookEnv("cardoff-nocard");
+        Tree v = tree("SMI_SETUP_MAIN", 1280, 640, true);
+        start(HostRuntime.createdHandler(v.view));
+        check(MenuHook.attachedCount() == 1, "card not there: page attached");
+        System.clearProperty("mibsettings.card");
+        MenuHook.resetForTest();
     }
 
     static void noAppsDir() throws Exception {
