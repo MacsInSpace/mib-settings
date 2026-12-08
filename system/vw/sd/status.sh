@@ -15,12 +15,18 @@ LSD_DIR=/mnt/app/eso/hmi/lsd
     echo "--- lsd.sh line"
     grep -n '# mib-settings' "$LSD_DIR/lsd.sh" || echo "(none)"
     echo "--- loaded by the running menu software (its command line)"
-    if pidin arg 2>/dev/null | grep -q 'MibSettings.jar'; then
+    # Only the Java line (it has lsd.jxe); a plain grep for the jar name matches the
+    # grep's own command line and always says yes.
+    J9LINE=$(pidin arg 2>/dev/null | grep 'Xbootclasspath/a:/ifs/lsd[.]jxe')
+    if [ -z "$J9LINE" ]; then
+        echo "MibSettings.jar loaded: unknown (no menu software line from pidin)"
+    elif echo "$J9LINE" | grep -q 'MibSettings[.]jar'; then
         echo "MibSettings.jar loaded: yes"
-    elif pidin arg 2>/dev/null | grep -q 'lsd.jxe'; then
-        echo "MibSettings.jar loaded: no (the menu software started without it)"
     else
-        echo "MibSettings.jar loaded: unknown (pidin gave no menu software line)"
+        echo "MibSettings.jar loaded: no (the menu software started without it)"
+    fi
+    if [ -f /tmp/mibsettings_final.txt ]; then
+        echo "(taken during the software update: this is the menu software from BEFORE the restart)"
     fi
     echo "--- jar on card"
     ls -l "$HERE/MibSettings.jar" 2>&1
