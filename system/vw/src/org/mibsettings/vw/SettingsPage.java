@@ -6,8 +6,9 @@
  * path (MU1161 HIGH_GP_VW_Skin_A), rows come from Setting objects, one note line under the rows instead of the
  * confirmation popup, a guarded detach that restores each part separately, and no font, profile or language tables.
  *
- * mib-settings changes: rows come from Pages (registered .msd apps, ROWS at a time, links to an app and to "More"),
- * Back goes up one level before it closes the page, unused rows are hidden, widget names MSET_*.
+ * mib-settings changes: rows come from Pages (registered .msd apps, links to an app), shown in one scrolling native
+ * list (a clone of the factory drop-down list, like the choices), Back goes up one level before it closes the page,
+ * unused rows are hidden, widget names MSET_*.
  */
 package org.mibsettings.vw;
 
@@ -71,7 +72,11 @@ final class SettingsPage {
     static final int PANEL_Y = 84;
     static final int PANEL_HEIGHT = 549;
 
-    static final int ACTION_ROW = 0;        // 0 .. rows-1
+    static final int MAX_ROWS = Pages.ROWS; // rows built once; a longer app gets "More" as its last row
+    static final int VISIBLE_ROWS = 5;      // list height; the rest scrolls
+    static final int LABEL_WIDTH = 640;
+    static final int VALUE_X = 720;
+    static final int ACTION_ROW = 100;      // 100 .. 100+MAX_ROWS-1
     static final int ACTION_CHOICE = 10;    // 10 .. 10+MAX_CHOICES-1
     static final int ACTION_DISMISS = 20;
     static final int ACTION_OPEN = 60;
@@ -98,6 +103,8 @@ final class SettingsPage {
     private final Container panel;
     private final TextAreaModel pageTitle;
     private final TextAreaModel note;
+    private final WidgetList rowList;
+    private final ListItemModel[] rowItems;
     private final ButtonModel[] rows;
     private final TextAreaModel[] names;
     private final TextAreaModel[] values;
@@ -124,7 +131,7 @@ final class SettingsPage {
             throw new IllegalStateException(new StringBuffer("Unsupported canvas ").append(view.get_width()).append('x')
                     .append(view.get_height()).toString());
         }
-        if (Pages.ROWS * ROW_PITCH > PANEL_HEIGHT - 120) {
+        if (VISIBLE_ROWS * ROW_PITCH > PANEL_HEIGHT - 80 || ACTION_ROW + MAX_ROWS > 1000) {
             throw new IllegalStateException("Row count");
         }
 
@@ -208,11 +215,17 @@ final class SettingsPage {
         WidgetModel frame = cloneTree(frameDonor);
         geometry(frame, 0, 82, VIEW_WIDTH, 16);
         panel = container("MSET_SETTINGS_ROWS", PANEL_X, PANEL_Y, 1139, PANEL_HEIGHT);
-        rows = new ButtonModel[Pages.ROWS];
-        names = new TextAreaModel[Pages.ROWS];
-        values = new TextAreaModel[Pages.ROWS];
-        WidgetModel[] panelNodes = new WidgetModel[Pages.ROWS + 1];
-        for (int i = 0; i < Pages.ROWS; i++) {
+        rowList = (WidgetList) cloneTree(dropDownDonor.get_dropDownListRef());
+        rowList.set_name("MSET_ROWS");
+        plainList(rowList);
+        DefaultWidgetListController rowListController = new DefaultWidgetListController();
+        rowList.setController(rowListController);
+        rowListController.setWidget(rowList);
+        rowItems = new ListItemModel[MAX_ROWS];
+        rows = new ButtonModel[MAX_ROWS];
+        names = new TextAreaModel[MAX_ROWS];
+        values = new TextAreaModel[MAX_ROWS];
+        for (int i = 0; i < MAX_ROWS; i++) {
             rows[i] = (ButtonModel) cloneTree(rowDonor);
             names[i] = (TextAreaModel) find(rows[i], "TextLabel");
             values[i] = (TextAreaModel) find(rows[i], "CurrentConnectiontype");
@@ -223,14 +236,18 @@ final class SettingsPage {
             ((DropDownButtonModel) rows[i]).set_dropDownRef(null);
             ((DropDownButtonModel) rows[i]).set_inactiveAreaRef(null);
             ((DropDownButtonModel) rows[i]).set_openDropDown(false);
-            geometry(rows[i], 0, i * ROW_PITCH, 1139, stockReference.get_height());
+            geometry(rows[i], 0, 0, 1139, stockReference.get_height());
             push(rows[i], ACTION_ROW + i);
-            panelNodes[i] = rows[i];
+            // each row is a native list item (a clone of the drop-down's item) holding the selector-look button
+            rowItems[i] = (ListItemModel) cloneTree(itemDonor);
+            listItem(rowItems[i], rows[i], "MSET_ROW_ITEM");
+            rowItems[i].setChildren(new WidgetModel[] {rows[i]});
+            geometry(rowItems[i], 0, i * ROW_PITCH, 1139, ROW_PITCH);
         }
+        rowList.setChildren(rowItems);
         note = (TextAreaModel) cloneTree(entryLabel);
         normalizeText(note, 100, true);
-        panelNodes[Pages.ROWS] = note;
-        panel.setChildren(panelNodes);
+        panel.setChildren(new WidgetModel[] {rowList, note});
         page.setChildren(new WidgetModel[] {background, pageTouch, frame, (WidgetModel) headline, panel});
         page.set_visible(false);
 
@@ -252,29 +269,7 @@ final class SettingsPage {
         popupController.setWidget(popupBackground);
         choiceList = (WidgetList) popupBackground.get_dropDownListRef();
         choiceList.set_name("MSET_CHOICES");
-        choiceList.setListControl(null);
-        choiceList.setListItemTransfer(null);
-        choiceList.set_cursorImageRef(null);
-        choiceList.set_followItemRefs(null);
-        choiceList.set_letterScrollingIndicatorRef(null);
-        choiceList.set_letterScrollingTextRef(null);
-        choiceList.set_listControlEnabled(false);
-        choiceList.set_followMode(false);
-        choiceList.set_dragDropEnabled(false);
-        choiceList.set_letterScrollingEnabled(false);
-        choiceList.set_listViewObserverEnabled(false);
-        choiceList.set_dynamicItemSize(false);
-        choiceList.set_cyclicScrolling(false);
-        choiceList.set_interactive(true);
-        choiceList.set_orientation(WidgetListModel.ORIENTATION_VERTICAL);
-        choiceList.set_scrollTypeTouch(TemplateListModel.SCROLLTYPETOUCH_STEPLESS);
-        choiceList.set_scrollTypeRotary(TemplateListModel.SCROLLTYPEROTARY_LAST_ELEMENT);
-        choiceList.set_forwardPressDelay(120);
-        choiceList.set_padding(new de.vw.mib.graphics.Insets(0, 0, 0, 0));
-        choiceList.set_spacingVertical(-3);
-        choiceList.set_spacingHorizontal(0);
-        choiceList.set_spacingPage(0);
-        choiceList.set_separatorMode(WidgetListModel.SEPARATOR_MODE_ENABLED);
+        plainList(choiceList);
         geometry(choiceList, 26, 23, 562, PANEL_HEIGHT);
         DefaultWidgetListController listController = new DefaultWidgetListController();
         choiceList.setController(listController);
@@ -289,29 +284,8 @@ final class SettingsPage {
             }
             geometry(options[i], 0, 0, 562, 94);
             push(options[i], ACTION_CHOICE + i);
-            choiceItems[i].set_name("MSET_CHOICE_ITEM");
-            choiceItems[i].setListItemControl(null);
-            choiceItems[i].set_dynamicIndex(-1);
-            choiceItems[i].set_existenceFlags(null);
-            choiceItems[i].set_subItemRefs(null);
-            choiceItems[i].set_dummyContentRef(null);
-            choiceItems[i].set_effectWidgetRefs(null);
-            choiceItems[i].set_dynamicResizeWidgetRef(null);
-            choiceItems[i].set_dynamicResizeDirection(ListItemModel.DYNAMICRESIZEDIRECTION_NONE);
-            choiceItems[i].set_numberContainerRef(null);
-            choiceItems[i].set_numberTextRef(null);
-            choiceItems[i].set_selectable(true);
-            choiceItems[i].set_draggable(false);
-            choiceItems[i].set_lockable(false);
-            choiceItems[i].set_selectedButtonRefs(new AbstractButtonModel[] {options[i]});
-            // The saved value belongs to the Setting, not to an ASL list: rotary focus (selected) and the current-value
-            // mark (activated) stay separate.
-            choiceItems[i].set_activatedButtonRefs(new AbstractButtonModel[0]);
-            choiceItems[i].set_activatedIndex(-1);
+            listItem(choiceItems[i], options[i], "MSET_CHOICE_ITEM");
             geometry(choiceItems[i], 0, i * ROW_PITCH, 562, 94);
-            DefaultListItemController itemController = new DefaultListItemController();
-            choiceItems[i].setController(itemController);
-            itemController.setWidget(choiceItems[i]);
             itemNodes[i] = choiceItems[i];
         }
         choiceList.setChildren(itemNodes);
@@ -319,6 +293,60 @@ final class SettingsPage {
         popup.setChildren(new WidgetModel[] {dismiss, popupBackground});
         popup.set_visible(false);
         fill();
+    }
+
+    /** A static native list: our items as children, no ASL list control, touch and rotary scrolling. */
+    private static void plainList(WidgetList list) {
+        list.setListControl(null);
+        list.setListItemTransfer(null);
+        list.set_cursorImageRef(null);
+        list.set_followItemRefs(null);
+        list.set_letterScrollingIndicatorRef(null);
+        list.set_letterScrollingTextRef(null);
+        list.set_listControlEnabled(false);
+        list.set_followMode(false);
+        list.set_dragDropEnabled(false);
+        list.set_letterScrollingEnabled(false);
+        list.set_listViewObserverEnabled(false);
+        list.set_dynamicItemSize(false);
+        list.set_cyclicScrolling(false);
+        list.set_interactive(true);
+        list.set_orientation(WidgetListModel.ORIENTATION_VERTICAL);
+        list.set_scrollTypeTouch(TemplateListModel.SCROLLTYPETOUCH_STEPLESS);
+        list.set_scrollTypeRotary(TemplateListModel.SCROLLTYPEROTARY_LAST_ELEMENT);
+        list.set_forwardPressDelay(120);
+        list.set_padding(new de.vw.mib.graphics.Insets(0, 0, 0, 0));
+        list.set_spacingVertical(-3);
+        list.set_spacingHorizontal(0);
+        list.set_spacingPage(0);
+        list.set_separatorMode(WidgetListModel.SEPARATOR_MODE_ENABLED);
+    }
+
+    /** One static list item: no ASL index, rotary focus on its button, no activated mark (the value is ours). */
+    private static void listItem(ListItemModel item, ButtonModel button, String name) {
+        item.set_name(name);
+        item.setListItemControl(null);
+        item.set_dynamicIndex(-1);
+        item.set_existenceFlags(null);
+        item.set_subItemRefs(null);
+        item.set_dummyContentRef(null);
+        item.set_effectWidgetRefs(null);
+        item.set_dynamicResizeWidgetRef(null);
+        item.set_dynamicResizeDirection(ListItemModel.DYNAMICRESIZEDIRECTION_NONE);
+        item.set_numberContainerRef(null);
+        item.set_numberTextRef(null);
+        item.set_selectable(true);
+        item.set_draggable(false);
+        item.set_lockable(false);
+        item.set_selectedButtonRefs(new AbstractButtonModel[] {button});
+        // The saved value belongs to the Setting, not to an ASL list: rotary focus (selected) and the current-value
+        // mark (activated) stay separate.
+        item.set_activatedButtonRefs(new AbstractButtonModel[0]);
+        item.set_activatedIndex(-1);
+        item.set_limitation(-1);  // no cap on the item's count (the donor's may be 0)
+        DefaultListItemController controller = new DefaultListItemController();
+        item.setController(controller);
+        controller.setWidget(item);
     }
 
     /**
@@ -337,7 +365,7 @@ final class SettingsPage {
             detach();
             throw new IllegalStateException(new StringBuffer("attach rolled back: ").append(error).toString());
         }
-        UiLog.log(new StringBuffer("PAGE_ATTACHED rows=").append(Pages.ROWS)
+        UiLog.log(new StringBuffer("PAGE_ATTACHED rows=").append(MAX_ROWS)
                 .append(" entries=").append(originalStockChildren.length).append("+1").toString());
     }
 
@@ -449,22 +477,30 @@ final class SettingsPage {
             throw new IllegalStateException("OEM grey-bar bounds invalid");
         }
         geometry(panel, PANEL_X, PANEL_Y, width, PANEL_HEIGHT);
+        int shown = Math.min(settings.length, VISIBLE_ROWS);
+        int listHeight = Math.max(shown, 1) * ROW_PITCH + (height - ROW_PITCH);
+        geometry(rowList, 0, 0, width, listHeight);
+        rowList.set_spacingVertical(ROW_PITCH - height);
         for (int i = 0; i < rows.length; i++) {
-            geometry(rows[i], 0, i * ROW_PITCH, width, height);
+            boolean used = i < settings.length;
+            geometry(rowItems[i], 0, i * ROW_PITCH, width, height);
+            geometry(rows[i], 0, 0, width, height);
             resizeBackground(rows[i]);
+            // wider label column than the factory selector: the labels are the long part, the values are short
             names[i].set_x(30);
-            names[i].set_width(510);
-            values[i].set_x(600);
-            values[i].set_width(447);
+            names[i].set_width(LABEL_WIDTH);
+            values[i].set_x(VALUE_X);
+            values[i].set_width(1047 - VALUE_X);
             WidgetModel arrow = find(rows[i], "ArrowGlowContainer");
             if (arrow != null) {
                 arrow.set_x(1067);
             }
             WidgetModel separator = find(rows[i], "Separator");
             if (separator != null) {
-                separator.set_x(569);
+                separator.set_x(VALUE_X - 31);
             }
-            boolean used = i < settings.length;
+            rowItems[i].set_visible(used);
+            rowItems[i].set_selectable(used);
             rows[i].set_visible(used);
             names[i].set_text(used ? settings[i].label() : "");
             values[i].set_text(used ? valueText(settings[i]) : "");
@@ -474,7 +510,18 @@ final class SettingsPage {
             values[i].invalidate();
             rows[i].repaint();
         }
-        geometry(note, 30, rows.length * ROW_PITCH + 20, width - 60, 100);
+        // The list counts its rows from each item's own count (there is no ASL list control to give it): 1 for a
+        // used row, 0 for an unused one, so scrolling ends at the last used row. itemsInserted(-, -, n) is the public
+        // way a list control sets it (count = n) and tells the list.
+        for (int i = 0; i < rowItems.length; i++) {
+            int n = i < settings.length ? 1 : 0;
+            if (rowItems[i].getItemCount() != n) {
+                rowItems[i].itemsInserted(0, 0, n);
+            }
+        }
+        rowList.invalidateList();
+        rowList.validateList();
+        geometry(note, 30, listHeight + 16, width - 60, PANEL_HEIGHT - listHeight - 16);
         note.set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
         note.set_text(noteText);
         note.invalidate();
@@ -486,6 +533,38 @@ final class SettingsPage {
 
     private String openHint() {
         return pages.hint();
+    }
+
+    /** Another level (open, app, back): start at the top of the list. */
+    private void toTop() {
+        rowList.setViewportY(0);
+        rowList.repaint();
+    }
+
+    int rowCount() {
+        return settings.length;
+    }
+
+    /** Host test: how far the list scrolls, as the factory list computes its end (item count, last item's bottom). */
+    int scrollLimit() {
+        int last = rowList.get_itemCount() - 1;
+        if (last < 0) {
+            return 0;
+        }
+        int end = rowList.getItemY(last) + rowList.getItemHeight(last);
+        return Math.max(0, end - rowList.getViewport().height);
+    }
+
+    /** Host test: the list's own numbers, for a failure message. */
+    String scrollInfo() {
+        int last = rowList.get_itemCount() - 1;
+        return new StringBuffer("n=").append(last + 1).append(" y=").append(last < 0 ? -1 : rowList.getItemY(last))
+                .append(" h=").append(last < 0 ? -1 : rowList.getItemHeight(last)).append(" viewport=")
+                .append(rowList.getViewport().height).append(" list=").append(rowList.get_height())
+                .append(" item0 exist=").append(rowItems[0].getExistenceItemCount()).append(" count=")
+                .append(rowItems[0].getItemCount()).append(" sub=").append(rowItems[0].isSubItem())
+                .append(" kids=").append(rowList.getChildren().length).append(" class=")
+                .append(rowList.getClass().getName()).toString();
     }
 
     private void setNote(String text) {
@@ -574,6 +653,7 @@ final class SettingsPage {
                 fill();
                 setNote(openHint());
                 page.set_visible(true);
+                toTop();
                 page.repaint();
                 UiLog.log("PAGE_OPEN");
             } else if (action == ACTION_BACK) {
@@ -582,6 +662,7 @@ final class SettingsPage {
                     noteText = "";
                     fill();
                     setNote(openHint());
+                    toTop();
                     page.repaint();
                     UiLog.log("PAGE_UP");
                 } else {
@@ -597,6 +678,7 @@ final class SettingsPage {
                     noteText = "";
                     fill();
                     setNote(openHint());
+                    toTop();
                     page.repaint();
                 } else {
                     fill();

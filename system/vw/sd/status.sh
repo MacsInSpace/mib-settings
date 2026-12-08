@@ -8,7 +8,8 @@ esac
 HERE=$(cd "$HERE" && pwd)
 OUT="$HERE/status.txt"
 [ -w "$HERE" ] || mount -uw "${HERE%/*}" 2>/dev/null
-LSD_DIR=/mnt/app/eso/hmi/lsd
+# tests/test_vw_sd.sh sets MSET_TEST_APP (a copy of /mnt/app)
+LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
 {
     echo "mib-settings status  $(date 2>/dev/null)"
     grep "Current train" /net/rcc/dev/shmem/version.txt /dev/shmem/version.txt 2>/dev/null | head -1
@@ -31,12 +32,12 @@ LSD_DIR=/mnt/app/eso/hmi/lsd
     echo "--- jar on the unit / on the card"
     ls -l "$LSD_DIR/jars/MibSettings.jar" 2>&1
     ls -l "$HERE/MibSettings.jar" 2>&1
-    echo "--- owner's off switch on the card (OFF file)"
-    ls "$HERE" 2>/dev/null | grep -i -e '^off$' -e '^off[.]' || echo "(none)"
+    echo "--- page switch (green menu Page off / Page on)"
+    if [ -f "$LSD_DIR/mibsettings/OFF" ]; then echo "page: OFF (factory screen)"; else echo "page: on"; fi
     echo "--- registered apps"
     ls -l "$LSD_DIR/mibsettings/apps" 2>&1
     echo "--- green menu screen"
-    ls -l /mnt/app/eso/hmi/engdefs/mib-settings.esd 2>&1
+    ls -l "${MSET_TEST_APP:-/mnt/app}/eso/hmi/engdefs/mib-settings.esd" 2>&1
     echo "--- off switch"
     ls -l /tmp/mib-settings-ui-off 2>&1
     echo "--- page log (/tmp/mib-settings-ui.log)"

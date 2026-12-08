@@ -16,7 +16,7 @@ keyValue
 
 keyValue
     value   String sys 0x00000000 0
-    label   "Keep the card in. Restart the unit after 2 or 3."
+    label   "Keep the card in. Restart the unit after 2 to 5."
     poll    0
 
 script
@@ -30,3 +30,11 @@ script
 script
     value   sys 1 0x0100 "/fs/sda0/MibSettings/uninstall.sh"
     label   "3. Uninstall"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/MibSettings/page_off.sh"
+    label   "4. Page off (factory screen)"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/MibSettings/page_on.sh"
+    label   "5. Page on"

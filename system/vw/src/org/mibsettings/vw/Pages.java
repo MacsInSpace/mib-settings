@@ -4,11 +4,11 @@ package org.mibsettings.vw;
 import java.io.File;
 
 /**
- * What the page shows: the list of registered apps, or one app's settings, ROWS at a time. When there are more, the
- * last row is "More" and moves to the next part (and back to the first after the last).
+ * What the page shows: the list of registered apps, or one app's settings, in one scrolling list of up to ROWS rows.
+ * Only when there are more, the last row is "More" and moves to the next part (and back to the first after the last).
  */
 final class Pages {
-    static final int ROWS = 4;
+    static final int ROWS = 24;  // one scrolling list; only an app with more gets "More" as row 24
     static final String TITLE = "Add-on settings";
 
     private final File appsDir;

@@ -2,12 +2,12 @@
 # mib-settings VW test build: add the settings page to App-Connect > Settings.
 #
 # The jar is copied to the unit (lsd/jars, beside the other mods' jars) and lsd.sh gets
-# ONE line that adds it, with the card folder for the owner's off switch:
+# ONE line that adds it:
 #   if [ -f "$BASE_DIR/lsd/jars/MibSettings.jar" ]; then BOOTCLASSPATH=...; fi # mib-settings
 # Not from the card: the unit mounts the SD card after lsd.sh has started the HMI, so a
 # card path is never there at boot (first car test, 8 Dec 2026).
-# Way back without a shell: a file named OFF in this card folder keeps the factory
-# screen (read when the screen opens), or the green menu / UNINSTALL file uninstall.
+# Way back without a shell: green menu > MibSettings > Page off (factory screen), or
+# Uninstall from the green menu or with an UNINSTALL file and the software update.
 #
 # Rule: check -> back up -> write -> read back. Nothing is written until every
 # check has passed. The unit's shell is pdksh 5.2.14: no set -e, no cmp/diff.
@@ -36,7 +36,7 @@ ESD_SRC=$HERE/GEM/mib-settings.esd
 ENGDEFS=$APP/eso/hmi/engdefs
 ESD=$ENGDEFS/mib-settings.esd
 MARK='# mib-settings'
-LINE="if [ -f \"\$BASE_DIR/lsd/jars/MibSettings.jar\" ]; then BOOTCLASSPATH=\"\$BOOTCLASSPATH -Xbootclasspath/p:\$BASE_DIR/lsd/jars/MibSettings.jar -Dmibsettings.card=$HERE\"; fi $MARK"
+LINE="if [ -f \"\$BASE_DIR/lsd/jars/MibSettings.jar\" ]; then BOOTCLASSPATH=\"\$BOOTCLASSPATH -Xbootclasspath/p:\$BASE_DIR/lsd/jars/MibSettings.jar\"; fi $MARK"
 WRITABLE=0
 
 say() { echo "$*"; echo "$*" >> "$RESULT"; }
@@ -164,6 +164,6 @@ say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit (hold the power button ~10 s), then open"
 say "App-Connect > Settings > Add-on settings."
-say "To keep the factory screen: put a file named OFF in $HERE (read when the screen opens)."
+say "To keep the factory screen: green menu > MibSettings > Page off, then restart."
 say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

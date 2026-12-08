@@ -22,7 +22,7 @@ import java.util.Hashtable;
  *   destroy()     end  -> detach
  *   fatalError()  start-> failure
  *
- * Switches: <card>/MibSettings/OFF (the owner's, see cardOffFile) keeps the view factory while the file is there.
+ * Switches: <HMI dir>/lsd/mibsettings/OFF (the owner's, green menu Page off / Page on) keeps the view factory.
  * /tmp/mib-settings-ui-off (RAM) keeps every view factory until the next start. A lifecycle error in our view
  * sets it; the page stays in the tree until the factory's own deinit/destroy, whose end hook detaches it, so the
  * factory teardown (clone destruction through our clone factory, listener deregistration) runs over a consistent tree.
@@ -42,26 +42,17 @@ public final class MenuHook {
     }
 
     /**
-     * The owner's off switch on the card: a file named OFF (any case, any extension, as Windows may add
-     * .txt) in the card folder the installer passed as -Dmibsettings.card. Read when our screen opens, not
-     * at boot: the unit mounts the SD card after the HMI has started. Null when there is none, or no card.
+     * The owner's switch, set from the green menu (MibSettings > Page off / Page on): a file named OFF beside the
+     * registered apps (<HMI dir>/lsd/mibsettings/OFF). Read when the screen is built. Null when the page is on.
      */
-    static String cardOffFile() {
-        String card = System.getProperty("mibsettings.card");
-        if (card == null || card.length() == 0) {
+    static String pageOffFile() {
+        File apps = apps();
+        File dir = apps == null ? null : apps.getParentFile();
+        if (dir == null) {
             return null;
         }
-        String[] names = new File(card).list();
-        if (names == null) {
-            return null;
-        }
-        for (int i = 0; i < names.length; i++) {
-            String n = names[i].toLowerCase();
-            if (n.equals("off") || n.startsWith("off.")) {
-                return new File(card, names[i]).getPath();
-            }
-        }
-        return null;
+        File off = new File(dir, "OFF");
+        return off.exists() ? off.getPath() : null;
     }
 
     /** <HMI dir>/lsd/mibsettings/apps, or null when the HMI start option is missing. */
@@ -90,9 +81,9 @@ public final class MenuHook {
                 UiLog.log("OFF_SWITCH present, view stays factory");
                 return;
             }
-            String cardOff = cardOffFile();
-            if (cardOff != null) {
-                UiLog.log("CARD_OFF present, view stays factory:", cardOff);
+            String pageOff = pageOffFile();
+            if (pageOff != null) {
+                UiLog.log("PAGE_OFF set in the green menu, view stays factory:", pageOff);
                 return;
             }
             File apps = apps();

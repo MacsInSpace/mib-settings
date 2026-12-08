@@ -46,13 +46,13 @@ same_file "$T/orig.sh" "$T/app/eso/hmi/lsd/lsd.sh.before_MibSettings" && ok || b
 UJ="$T/app/eso/hmi/lsd/jars/MibSettings.jar"
 same_file "$T/card/MibSettings/MibSettings.jar" "$UJ" && ok || bad "jar copied to the unit's jars folder"
 ! grep '# mib-settings$' "$L" | grep -q "$T/card/MibSettings/MibSettings.jar" && ok || bad "line does not load the jar from the card (not mounted at boot)"
-grep '# mib-settings$' "$L" | grep -q -- "-Dmibsettings.card=$T/card/MibSettings\"" && ok || bad "line passes the card folder for the OFF switch"
+! grep '# mib-settings$' "$L" | grep -q -- "-D" && ok || bad "line only adds the jar (no options)"
 
 # the line itself, run by the unit's shell with lsd.sh's BASE_DIR: jar there -> on the path; gone -> not
 LINE=$(grep '# mib-settings$' "$L")
 OUT=$($SH -c "BASE_DIR=$T/app/eso/hmi; BOOTCLASSPATH=X; $LINE
 echo \"\$BOOTCLASSPATH\"")
-[ "$OUT" = "X -Xbootclasspath/p:$UJ -Dmibsettings.card=$T/card/MibSettings" ] && ok || bad "jar present: $OUT"
+[ "$OUT" = "X -Xbootclasspath/p:$UJ" ] && ok || bad "jar present: $OUT"
 mv "$UJ" "$T/jar.away"
 OUT=$($SH -c "BASE_DIR=$T/app/eso/hmi; BOOTCLASSPATH=X; $LINE
 echo \"\$BOOTCLASSPATH\"")
@@ -73,12 +73,28 @@ if [ -f /cm/lsd_jar.sh ]; then
     same_file "$L" "$T/after1.sh" && ok || bad "after cluster-map add+remove lsd.sh is as after our install"
 fi
 
+# green menu Page off / Page on: only the OFF file beside the apps changes
+OFFF="$T/app/eso/hmi/lsd/mibsettings/OFF"
+cp "$L" "$T/before_page.sh"
+run page_off.sh; [ $? -eq 0 ] && [ -f "$OFFF" ] && grep -q '^MSET_PAGE_OK off' "$T/card/MibSettings/page_result.txt" && ok || { bad "page off"; cat "$T/out"; }
+run page_off.sh; [ $? -eq 0 ] && grep -q 'Already off' "$T/out" && ok || bad "page off twice: harmless"
+MSET_TEST_APP="$T/app" $SH "$T/card/MibSettings/status.sh" > /dev/null 2>&1; grep -q 'page: OFF' "$T/card/MibSettings/status.txt" && ok || bad "status shows page OFF"
+run page_on.sh; [ $? -eq 0 ] && [ ! -f "$OFFF" ] && grep -q '^MSET_PAGE_OK on' "$T/card/MibSettings/page_result.txt" && ok || { bad "page on"; cat "$T/out"; }
+same_file "$L" "$T/before_page.sh" && ok || bad "page switch leaves lsd.sh alone"
+run page.sh; [ $? -eq 2 ] && ok || bad "page.sh without on/off refused"
+run page_off.sh
 run uninstall.sh; RC=$?
 [ $RC -eq 0 ] && ok || { bad "uninstall rc=$RC"; cat "$T/out"; }
+[ ! -f "$OFFF" ] && ok || bad "uninstall removes the page switch too"
 [ ! -f "$UJ" ] && ok || bad "uninstall removes the jar from the unit"
 same_file "$L" "$T/orig.sh" && ok || bad "uninstall gives back the original lsd.sh"
 [ ! -d "$T/app/eso/hmi/lsd/mibsettings" ] && ok || bad "registrations removed"
 run uninstall.sh; [ $? -eq 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "second uninstall harmless"
+
+# a unit with the second test build's line (card folder option): replaced by the plain line
+setup
+awk '/^\$J9 / && !d { print "if [ -f \"$BASE_DIR/lsd/jars/MibSettings.jar\" ]; then BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/MibSettings.jar -Dmibsettings.card=/fs/sda0/MibSettings\"; fi # mib-settings"; d = 1 } { print }' "$T/orig.sh" > "$L"
+run install.sh; [ $? -eq 0 ] && [ "$(grep -c '# mib-settings' "$L")" = 1 ] && ! grep -q 'mibsettings.card' "$L" && ok || { bad "upgrade from the card-option line"; cat "$T/out"; }
 
 # a unit with the first test build's line (jar on the card): replaced, not doubled
 setup

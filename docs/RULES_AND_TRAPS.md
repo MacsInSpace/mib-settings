@@ -47,6 +47,19 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   with both installed one page disappears. This is the reason for a shared framework.
   Installers should look for the other known copies and refuse, saying which.
 
+## Native lists (VW widgets)
+
+- **A static list needs item counts.** A `WidgetList` with our own items as children and
+  no ASL list control counts its rows from each item's own count, and scrolling stops at
+  the last counted row. A cloned `ListItem` starts at count 0 with the donor's
+  `limitation` (it never went through `reset()`), so: `set_limitation(-1)`, then
+  `itemsInserted(0, 0, n)` (the public way a list control sets the count: `n` is the new
+  total) with 1 for a used row and 0 for an unused one, then `invalidateList()` +
+  `validateList()`. `setViewportY` does not clamp, so test the end from
+  `getItemY(last) + getItemHeight(last)`, as the list does.
+- **Paging is a smell.** The factory setup screens scroll; a "Part 1 of 4" page does not
+  look native and owners notice (first car test, 8 Dec 2026).
+
 ## lsd.sh (how the HMI starts)
 
 - **Back up, change one line, check, then move.** Copy `lsd.sh` aside once, write the
@@ -56,8 +69,8 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   (`if [ -f "/fs/sda0/X.jar" ] ...`) is skipped at every boot: the unit mounts the card
   after the HMI has started (VW P4521, first car test, 8 Dec 2026). Copy the jar to
   `lsd/jars/` and load it from `$BASE_DIR/lsd/jars/`, like the other mods. For a way
-  back without SSH, read an off-switch file on the card when your screen opens (the card
-  is mounted by then), and keep an uninstall that runs from the software update.
+  back without SSH, give the green menu an on/off entry (a small file on the unit the
+  page checks) and keep an uninstall that runs from the software update.
 - **Layouts differ.** VW lsd.sh: `-Xbootclasspath/a:/ifs/lsd.jxe` plus `/p:` lines
   before the `$J9` line. Audi AU57x (A6/A7 C7.5): `-Xbootclasspath:$BOOTCLASSPATH` built
   line by line. AU37x / K3346: every jar in `lsd/jars/` is loaded. Detect, don't assume.

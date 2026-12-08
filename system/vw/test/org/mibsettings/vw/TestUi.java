@@ -44,7 +44,8 @@ public final class TestUi {
         otherViewsUntouched();
         offSwitchAndFailure();
         noAppsDir();
-        cardOffSwitch();
+        pageOffSwitch();
+        manyApps();
         System.out.println("UI_HOST_PASS " + checks);
     }
 
@@ -286,17 +287,17 @@ public final class TestUi {
         HostRuntime.call(handler, "activate");
         check(!page.isPageVisible() && !page.isPopupVisible(), "activate: factory list shown");
 
-        // 6 apps: list shows 3 + More
+        // 6 apps: one list, no parts, nothing to scroll
         page.action(SettingsPage.ACTION_OPEN);
         check(page.isPageVisible() && page.rowValue(0).equals("12 settings"), "app list, first app: " + page.rowValue(0));
-        check(page.rowValue(3).equals("Part 1 of 2"), "More row: " + page.rowValue(3));
-        page.action(SettingsPage.ACTION_ROW + 3);
-        check(page.rowValue(0).equals("1 settings") && page.rowValue(3).equals("Part 2 of 2"), "second part");
-        page.action(SettingsPage.ACTION_ROW + 3);
-        check(page.rowValue(0).equals("12 settings"), "More wraps to the first part");
-        // open the cluster map app
+        check(page.rowCount() == 6 && page.rowValue(5).equals("1 settings"), "all 6 apps in one list: " + page.rowCount());
+        check(page.scrollLimit() <= 91, "6 rows: (almost) no scrolling: " + page.scrollLimit());
+        // open the cluster map app: all 12 settings in one list that scrolls
         page.action(SettingsPage.ACTION_ROW);
-        check(page.rowValue(0).equals("On") && page.rowValue(3).equals("Part 1 of 4"), "app page: " + page.rowValue(0));
+        check(page.rowValue(0).equals("On") && page.rowCount() == 12, "app page, one list: " + page.rowCount());
+        check(page.rowValue(11).length() > 0 && !page.rowValue(11).startsWith("Part"), "last setting, no More row");
+        int limit = page.scrollLimit();
+        check(limit >= 6 * 91 && limit <= 8 * 91, "12 rows scroll by about 7 rows: " + limit + " " + page.scrollInfo());
         check(page.noteText().equals(MsdSetting.READ_ONLY), "read-only note: " + page.noteText());
         page.action(SettingsPage.ACTION_ROW + 1);
         check(page.isPopupVisible(), "row opens the choices");
@@ -336,27 +337,35 @@ public final class TestUi {
         check(readLog().indexOf("PAGE_DETACHED failures=0") >= 0, "clean detach logged");
     }
 
-    static void cardOffSwitch() throws Exception {
-        java.nio.file.Path card = tmp.resolve("card/MibSettings");
-        Files.createDirectories(card);
-        System.setProperty("mibsettings.card", card.toString());
-        hookEnv("cardoff-none");
+    static void pageOffSwitch() throws Exception {
+        hookEnv("pageoff");
+        Path off = Path.of(MenuHook.appsDir).getParent().resolve("OFF");
         Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
         start(HostRuntime.createdHandler(t.view));
-        check(MenuHook.attachedCount() == 1, "card folder without OFF: page attached");
-        Files.write(card.resolve("Off.txt"), new byte[0]);
-        hookEnv("cardoff");
+        check(MenuHook.attachedCount() == 1, "no OFF file: page attached");
+        Files.write(off, new byte[0]);
+        hookEnv("pageoff");
         Tree u = tree("SMI_SETUP_MAIN", 1280, 640, true);
         start(HostRuntime.createdHandler(u.view));
-        check(MenuHook.attachedCount() == 0, "OFF file on the card keeps the view factory");
-        factoryState(u, "card off");
-        check(readLog().indexOf("CARD_OFF present") >= 0, "card off logged");
-        System.setProperty("mibsettings.card", tmp.resolve("no-card-here").toString());
-        hookEnv("cardoff-nocard");
-        Tree v = tree("SMI_SETUP_MAIN", 1280, 640, true);
-        start(HostRuntime.createdHandler(v.view));
-        check(MenuHook.attachedCount() == 1, "card not there: page attached");
-        System.clearProperty("mibsettings.card");
+        check(MenuHook.attachedCount() == 0, "green menu Page off keeps the view factory");
+        factoryState(u, "page off");
+        check(readLog().indexOf("PAGE_OFF set in the green menu") >= 0, "page off logged");
+        Files.delete(off);
+        MenuHook.resetForTest();
+    }
+
+    static void manyApps() throws Exception {
+        hookEnv("many", 30);
+        Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
+        Object handler = HostRuntime.createdHandler(t.view);
+        start(handler);
+        SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+        page.action(SettingsPage.ACTION_OPEN);
+        check(page.rowCount() == 24 && page.rowValue(23).equals("Part 1 of 2"), "past 24 rows: More last: " + page.rowCount());
+        page.action(SettingsPage.ACTION_ROW + 23);
+        check(page.rowValue(23 - 23).length() > 0 && page.rowValue(page.rowCount() - 1).equals("Part 2 of 2"), "second part");
+        page.action(SettingsPage.ACTION_ROW + page.rowCount() - 1);
+        check(page.rowValue(0).equals("12 settings"), "More wraps to the first part");
         MenuHook.resetForTest();
     }
 

@@ -56,8 +56,11 @@ If mib-settings isn't installed, the file does nothing.
 
 ## What the owner sees
 
-App-Connect > Settings > Add-on settings > your title > your settings, four rows to a
-page with "More". A value that isn't in your list shows as "other: VALUE" and is never
+App-Connect > Settings > Add-on settings > your title > your settings, in one list that
+scrolls (touch or the knob), like the factory setup lists. Keep each `label` under about
+35 characters so it fits beside its value; past 24 settings the last row becomes "More".
+Nothing in the page is app-specific: what your `.msd` declares is what the owner sees,
+so every app gets the same page. A value that isn't in your list shows as "other: VALUE" and is never
 rewritten unless the owner picks a new one. A missing store shows "not installed".
 
 Supported now: VW MHI2 (`MHI2_ER_VWG13_P4521` first, read-only test build). Audi is next;

@@ -113,7 +113,7 @@ GPL-3:
   info -> plain row, action -> plain row that runs the script.
 - Finds every donor by targetId before changing anything; if one is missing, or the
   canvas size is unknown, the view stays factory and the reason goes to the log.
-- Off switch for one boot: `/tmp/mset-ui-off`.
+- Off switch for one boot: `/tmp/mib-settings-ui-off`. Lasting: green menu Page off (`lsd/mibsettings/OFF` on the unit).
 - **Built per firmware**, checked with the same RefCheck idea chrzanowy uses: every
   referenced factory class and method must exist in that train's `lsd.jar`.
 

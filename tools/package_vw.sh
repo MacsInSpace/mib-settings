@@ -9,7 +9,7 @@ S=$R/build/sd
 O=$S/MibSettings
 rm -rf "$S"; mkdir -p "$O/apps" "$O/GEM" "$O/final"
 cp "$R/build/vw/MibSettings.jar" "$O/"
-cp "$R/system/vw/sd/install.sh" "$R/system/vw/sd/uninstall.sh" "$R/system/vw/sd/status.sh" "$R/system/vw/sd/TRAINS" "$R/system/vw/sd/README.txt" "$O/"
+cp "$R/system/vw/sd/install.sh" "$R/system/vw/sd/uninstall.sh" "$R/system/vw/sd/status.sh" "$R/system/vw/sd/page.sh" "$R/system/vw/sd/page_off.sh" "$R/system/vw/sd/page_on.sh" "$R/system/vw/sd/TRAINS" "$R/system/vw/sd/README.txt" "$O/"
 cp "$R/system/vw/sd/GEM/mib-settings.esd" "$O/GEM/"
 cp "$R/system/vw/sd/final/finalScript.sh" "$R/system/vw/sd/final/update_run.sh" "$O/final/"
 python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$R/build/idx" >/dev/null

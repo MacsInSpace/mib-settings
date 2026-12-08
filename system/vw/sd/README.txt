@@ -39,9 +39,9 @@ SSH (still works)
   sh <card>/MibSettings/status.sh        -> status.txt (includes /tmp/mib-settings-ui.log)
 
 Back to stock
-  Quickest: put an empty file named OFF in this MibSettings folder (OFF.txt is fine)
-  and keep the card in: the App-Connect settings screen stays factory each time it
-  opens. Delete the file to have the page back.
+  Quickest: green menu > MibSettings > 4. Page off, then restart: the App-Connect
+  settings screen stays factory. 5. Page on brings it back. Only a small OFF file
+  beside the registered apps changes; lsd.sh and the jar stay as they are.
   The jar is on the unit (lsd/jars): the unit mounts the card after the menu software
   has started, so it can't be loaded from the card.
   For good: UNINSTALL marker + update, green menu > 3. Uninstall, or uninstall.sh.

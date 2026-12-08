@@ -27,8 +27,10 @@ car test. Placeholder icon: a plain circle (proper icon later).
    `MibrSsmNativePage` route: fresh handler from the skin loader, `SmartViewHandler`,
    enter via the screen area; back returns to HOME with the focus restored), and fill
    it with the same `SettingsPage`/`Pages` as App-Connect.
-3. Off by default? No: the tile is the point of installing. Off switch
-   `/tmp/mib-settings-ui-off` also hides the tile.
+3. Off by default? No: the tile is the point of installing. The green menu Page off
+   (`lsd/mibsettings/OFF`) and `/tmp/mib-settings-ui-off` also hide the tile.
+4. Icon: a rocket in a circle (owner's choice, 8 Dec 2026; may be redrawn later). The
+   tile replaces the App-Connect entry: the page lives in one place.
 
 Adapted from harman-f/mhi2_altscreen_carplay `modules/menu/source` (GPL-3), credited.
 

@@ -61,7 +61,9 @@ So the front-end is:
 2. Our page can't be a new state-machine screen (the states are generated). It works
    like the VW page: it fills the same `menu` widget in place with our rows
    (`SubmenuWidget` for apps, `ComboBoxWidget`/`CheckBoxWidget` for settings), and
-   Back puts the stock rows back. Six rows per page instead of VW's four.
+   Back puts the stock rows back. Six rows show at once; the
+   VW page is one scrolling list (a clone of the factory list), so use the menu widget's
+   own scrolling here too rather than parts.
 3. Every override is wrapped: on any Throwable the stock screen is returned as built.
 
 ## What's still needed before code
