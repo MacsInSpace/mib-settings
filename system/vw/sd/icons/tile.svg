@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- mib-settings HOME tile placeholder: a rocket in a circle (owner's pick, 8 Dec 2026). CC0. -->
+  <circle cx="128" cy="128" r="112" fill="none" stroke="#ffffff" stroke-width="12"/>
+  <g transform="translate(128 128) rotate(45) translate(-128 -128)" fill="#ffffff">
+    <!-- body -->
+    <path fill-rule="evenodd" d="M128 44 C152 66 162 98 162 132 L162 170 L94 170 L94 132 C94 98 104 66 128 44 Z M128 95 A13 13 0 1 0 128.01 95 Z"/>
+    <!-- fins -->
+    <path d="M94 138 L70 168 L70 186 L94 172 Z"/>
+    <path d="M162 138 L186 168 L186 186 L162 172 Z"/>
+    <!-- flame -->
+    <path d="M110 178 L146 178 L140 196 L128 214 L116 196 Z"/>
+  </g>
+</svg>

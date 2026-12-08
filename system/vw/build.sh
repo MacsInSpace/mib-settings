@@ -56,7 +56,7 @@ while IFS= read -r path; do classes+=("$path"); done < <(find "$W/patched" -name
 "$JAVA" -cp "$TOOLS_CP" Verify "$W/patched" "$STOCK_JAR" "${classes[@]}"
 
 "$JAVAC" -g -nowarn -cp "$W/MibSettings.jar:$STOCK_JAR:$CP" -d "$W/tests" "$H"/test/org/mibsettings/vw/*.java
-"$JAVA" -Xverify:all -Dmset.example="$REPO/apps/mib-cluster-map.msd" -cp "$W/tests:$W/MibSettings.jar:$STOCK_JAR:$CP" org.mibsettings.vw.TestUi
+"$JAVA" -Xverify:all -Dmset.example="$REPO/apps/mib-cluster-map.msd" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK_JAR:$CP" org.mibsettings.vw.TestUi
 mkdir -p "$W/hook-only/$(dirname "$AVH")"
 cp "$W/patched/$AVH" "$W/hook-only/$AVH"
 "$JAVA" -Xverify:all -cp "$W/tests:$W/hook-only:$STOCK_JAR:$CP" org.mibsettings.vw.TestNoHelper

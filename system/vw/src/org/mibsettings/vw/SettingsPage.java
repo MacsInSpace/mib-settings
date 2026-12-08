@@ -37,10 +37,6 @@ import de.vw.mib.widgets.models.ViewModel;
 import de.vw.mib.widgets.models.WidgetListModel;
 import de.vw.mib.widgets.models.WidgetModel;
 import de.vw.mib.widgets.ui.ContainerUI;
-import de.vw.mib.widgets.ui.WidgetUI;
-import java.lang.reflect.Array;
-import java.lang.reflect.Method;
-import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Vector;
 
@@ -118,8 +114,7 @@ final class SettingsPage {
 
     private final Vector listeners = new Vector();
     private final Hashtable cloneListeners = new Hashtable();
-    private final Hashtable copies = new Hashtable();
-    private int nextId = 1049000000;
+    private final Cloner cloner = new Cloner(1049000000);
     private int activeRow = -1;
     private String noteText = "";
     private boolean attached;
@@ -355,6 +350,7 @@ final class SettingsPage {
      * too, once, like for its own. If one of the three changes fails, the ones already done are undone.
      */
     void attach() {
+        Saver.listener = saveResult;
         try {
             ((TemplateListModel) stockList).setWidgetCloneFactory(new EntryCloneFactory());
             ((ContainerModel) stockList).setChildren(append(originalStockChildren, entryItem));
@@ -401,6 +397,9 @@ final class SettingsPage {
             failures++;
         }
         attached = false;
+        if (Saver.listener == saveResult) {
+            Saver.listener = null;
+        }
         UiLog.log(new StringBuffer("PAGE_DETACHED failures=").append(failures).toString());
     }
 
@@ -668,6 +667,8 @@ final class SettingsPage {
                 } else {
                     page.set_visible(false);
                     UiLog.log("PAGE_CLOSE");
+                    // opened from the HOME tile: back to HOME, not to the App-Connect settings list
+                    Screens.backToHome();
                 }
             } else if (action == ACTION_DISMISS) {
                 closePopup();
@@ -697,6 +698,41 @@ final class SettingsPage {
             }
         }
     }
+
+    /** A save ended (HMI thread): read the stores again, check the value is there, say so under the rows. */
+    private final Saver.Done saveResult = new Saver.Done() {
+        public void saved(String key, String value, boolean ok, String message) {
+            if (!attached) {
+                return;
+            }
+            try {
+                pages.refresh();
+                fill();
+                MsdSetting row = null;
+                for (int i = 0; i < settings.length; i++) {
+                    if (settings[i] instanceof MsdSetting && ((MsdSetting) settings[i]).key().equals(key)) {
+                        row = (MsdSetting) settings[i];
+                    }
+                }
+                String now = row == null ? null : row.storedValue();
+                if (ok && row != null && value.equals(now)) {
+                    setNote(row.savedText());
+                } else if (ok && row == null) {
+                    setNote("Saved.");
+                } else if (ok) {
+                    setNote(new StringBuffer("Not saved: the file reads ").append(now).append('.').toString());
+                } else {
+                    setNote(new StringBuffer("Not saved: ").append(message.length() == 0 ? "setter failed" : message)
+                            .toString());
+                }
+                page.repaint();
+                UiLog.log(new StringBuffer("SAVE_SHOWN ").append(key).append(" ok=").append(ok).append(" now=")
+                        .append(now).toString());
+            } catch (Throwable error) {
+                UiLog.log("SAVE_SHOW_FAILED", error);
+            }
+        }
+    };
 
     // ---- the setup list clones its entries (scrolling): ours is cloned here, the factory ones by the factory ----
 
@@ -829,7 +865,7 @@ final class SettingsPage {
         result.setUI(ui);
         ui.setWidget(result);
         result.set_name(name);
-        result.set_targetId(nextId++);
+        result.set_targetId(cloner.nextId());
         geometry(result, x, y, w, h);
         return result;
     }
@@ -919,6 +955,16 @@ final class SettingsPage {
         return null;
     }
 
+    static ButtonModel findButtonOf(WidgetModel root) {
+        return findButton(root);
+    }
+
+    /** Opened from the HOME tile (MenuHook.refresh after the switch): straight to the page. */
+    void openFromTile() {
+        action(ACTION_OPEN);
+        UiLog.log("PAGE_OPEN_FROM_TILE");
+    }
+
     private static ButtonModel findButton(WidgetModel root) {
         if (root instanceof ButtonModel) {
             return (ButtonModel) root;
@@ -951,93 +997,7 @@ final class SettingsPage {
         return null;
     }
 
-    /**
-     * Deep copy of a factory widget subtree: same classes, every get_/is_ property copied through its set_ twin,
-     * references inside the subtree remapped to the copies, a fresh UI object of the same class, a new targetId.
-     */
     private WidgetModel cloneTree(WidgetModel source) throws Exception {
-        copies.clear();
-        collect(source);
-        Enumeration keys = copies.keys();
-        while (keys.hasMoreElements()) {
-            WidgetModel from = (WidgetModel) keys.nextElement();
-            WidgetModel to = (WidgetModel) copies.get(from);
-            Method[] pairs = accessors(from.getClass());
-            for (int i = 0; i < pairs.length; i += 2) {
-                pairs[i + 1].invoke(to, new Object[] {remap(pairs[i].invoke(from, new Object[0]))});
-            }
-            to.set_name(from.get_name());
-            to.set_targetId(nextId++);
-            if (from.getUI() != null) {
-                WidgetUI ui = (WidgetUI) from.getUI().getClass().newInstance();
-                to.setUI(ui);
-                ui.setWidget(to);
-            }
-            if (from instanceof ContainerModel) {
-                ((ContainerModel) to).setChildren((WidgetModel[]) remap(((ContainerModel) from).getChildren()));
-            }
-            to.enablePropertyChanged();
-        }
-        return (WidgetModel) copies.get(source);
-    }
-
-    /** Per widget class (copies have the class of their source): getter, setter, getter, setter, ... Built once. */
-    private static final Hashtable ACCESSORS = new Hashtable();
-
-    private static Method[] accessors(Class type) throws Exception {
-        Method[] cached = (Method[]) ACCESSORS.get(type);
-        if (cached != null) {
-            return cached;
-        }
-        Vector found = new Vector();
-        Method[] methods = type.getMethods();
-        for (int i = 0; i < methods.length; i++) {
-            Method getter = methods[i];
-            String name = getter.getName();
-            int prefix = name.startsWith("get_") ? 4 : name.startsWith("is_") ? 3 : 0;
-            if (prefix == 0 || getter.getParameterTypes().length != 0 || name.equals("is_activated")) {
-                continue;
-            }
-            try {
-                Method setter = type.getMethod(new StringBuffer("set_").append(name.substring(prefix)).toString(),
-                        new Class[] {getter.getReturnType()});
-                found.addElement(getter);
-                found.addElement(setter);
-            } catch (NoSuchMethodException ignored) {
-                // read-only property
-            }
-        }
-        Method[] pairs = new Method[found.size()];
-        found.copyInto(pairs);
-        ACCESSORS.put(type, pairs);
-        return pairs;
-    }
-
-    private void collect(WidgetModel from) throws Exception {
-        WidgetModel to = (WidgetModel) from.getClass().newInstance();
-        to.disablePropertyChanged();
-        copies.put(from, to);
-        if (from instanceof ContainerModel) {
-            WidgetModel[] children = ((ContainerModel) from).getChildren();
-            for (int i = 0; children != null && i < children.length; i++) {
-                collect(children[i]);
-            }
-        }
-    }
-
-    private Object remap(Object value) {
-        if (value instanceof WidgetModel) {
-            // A reference out of the copied subtree (for example a popup elsewhere in the view) becomes null.
-            return copies.get(value);
-        }
-        if (value instanceof WidgetModel[]) {
-            WidgetModel[] old = (WidgetModel[]) value;
-            Object array = Array.newInstance(value.getClass().getComponentType(), old.length);
-            for (int i = 0; i < old.length; i++) {
-                Array.set(array, i, old[i] == null ? null : copies.get(old[i]));
-            }
-            return array;
-        }
-        return value;
+        return cloner.copy(source);
     }
 }

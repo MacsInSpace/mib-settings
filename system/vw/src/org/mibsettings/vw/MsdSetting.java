@@ -2,11 +2,17 @@
 package org.mibsettings.vw;
 
 /**
- * One .msd element as a row. Phase 2 (read-only test build): every choice is shown, the saved one marked, none can be
- * picked; select() never writes.
+ * One .msd element as a row: every choice shown, the saved one marked. A choice is saved through Saver (mset.sh) unless
+ * the setting is install-time (apply install: the app's installer reads it from its card), an info row, or the app is
+ * not installed; then the row says why.
  */
 final class MsdSetting extends Setting {
-    static final String READ_ONLY = "Test build: shows values only, nothing is saved.";
+    static final String INSTALL_TIME = "Set on the card: change it in the app's settings file there, then install again.";
+    static final String SHOWN_ONLY = "Shown only, set by the app.";
+    static final String NOT_INSTALLED = "Not installed: nothing to change.";
+    static final String NO_SETTER = "Saving is not installed: install mib-settings again.";
+    static final String BUSY = "Still saving the last change.";
+    static final String SAVING = "Saving...";
     private final Msd.App app;
     private final Msd.Item item;
     private final String[] values;
@@ -64,12 +70,68 @@ final class MsdSetting extends Setting {
         return v == null ? "not set" : new StringBuffer("other: ").append(v).toString();
     }
 
-    String blocked(int i) {
-        return READ_ONLY;
+    /** Why this setting can't be changed from the page at all; null when it can. */
+    String readOnlyReason() {
+        if (item.type.equals("info")) {
+            return SHOWN_ONLY;
+        }
+        if (item.apply.equals("install")) {
+            return INSTALL_TIME;
+        }
+        if (!app.installed) {
+            return NOT_INSTALLED;
+        }
+        if (!Saver.available()) {
+            return NO_SETTER;
+        }
+        return null;
     }
 
+    String blocked(int i) {
+        String reason = readOnlyReason();
+        if (reason != null) {
+            return reason;
+        }
+        return Saver.busy() ? BUSY : null;
+    }
+
+    /** Starts the save; the page shows SAVING until Saver reports back on the HMI thread. */
     String select(int i) throws Exception {
-        throw new IllegalStateException(READ_ONLY);
+        String reason = blocked(i);
+        if (reason != null) {
+            throw new IllegalStateException(reason);
+        }
+        if (i == current()) {
+            return "";
+        }
+        if (!Saver.start(app.id, item.key, values[i])) {
+            throw new IllegalStateException(BUSY);
+        }
+        return SAVING;
+    }
+
+    String key() {
+        return item.key;
+    }
+
+    /** The line shown after a save: when the change counts, from the setting's apply. */
+    String savedText() {
+        if (item.apply.equals("live")) {
+            return "Saved. Counts within a few seconds.";
+        }
+        if (item.apply.equals("connect")) {
+            return "Saved. Reconnect the phone to use it.";
+        }
+        return "Saved. Restart the unit (hold the power button ~10 s) to use it.";
+    }
+
+    /** The stored value now, for the read back after a save. */
+    String storedValue() {
+        return stored();
+    }
+
+    String valueAt(int i) {
+        return values[i];
     }
 
     String hint() {

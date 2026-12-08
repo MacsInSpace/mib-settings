@@ -10,6 +10,7 @@ jobs:
       - name: Setter (mset.sh)
         run: |
           python3 tools/msd.py apps/mib-cluster-map.msd build
+          python3 tools/msd.py tests/fixtures/test-app.msd build
           sh tests/test_mset.sh
           # BusyBox-like strictness: also under dash
           SH=dash sh tests/test_mset.sh

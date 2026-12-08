@@ -19,6 +19,8 @@ APP_ID = re.compile(r"^[a-z0-9-]+$")
 KEY = re.compile(r"^[A-Za-z0-9_.-]+$")
 # cards mount at /fs/sda0, /fs/sdb0, /fs/usb0 ... depending on the slot; never fix one
 CARD_FIXED = re.compile(r"^/fs/(sd|usb)[a-z0-9]*/")
+# "only": train patterns, * matches any run of characters (MHI2_ER_VWG13_P4521_2, *_AU57x_*)
+TRAIN_PATTERN = re.compile(r"^[A-Za-z0-9_*]+$")
 
 
 class MsdError(Exception):
@@ -88,8 +90,12 @@ def validate(path, elems):
     if CARD_FIXED.match(st[1]):
         raise MsdError(f"{path}: the store must be on the unit, not on a card")
     one(app, "title")
+    rem = one(app, "remember", False)
+    if rem is not None and (not rem.startswith("/") or not SAFE.match(rem) or CARD_FIXED.match(rem)):
+        raise MsdError(f"{path}: remember must be a /path on the unit")
     seen = set()
     level = "normal"
+    only = None
     for e in elems[1:]:
         t, p = e["type"], e["props"]
         if t == "group":
@@ -97,7 +103,9 @@ def validate(path, elems):
             if level not in LEVEL:
                 raise MsdError(f"line {e['line']}: level {level}")
             e["level"] = level
+            only = _only(e)
             continue
+        e["only"] = _only(e) or only
         if not KEY.match(e["name"]):
             raise MsdError(f"line {e['line']}: bad key {e['name']!r}")
         if e["name"] in seen:
@@ -177,11 +185,20 @@ def validate(path, elems):
     return elems
 
 
+def _only(e):
+    pats = e["props"].get("only")
+    if pats is None:
+        return None
+    if not pats or not all(TRAIN_PATTERN.match(x) for x in pats):
+        raise MsdError(f"line {e['line']}: only takes train patterns (letters, digits, _ and *)")
+    return pats
+
+
 def index(elems):
     app = elems[0]
     p = app["props"]
     out = [f"app {app['name']}", f"store {p['store'][0]} {p['store'][1]}"]
-    for k in ("remount", "notify"):
+    for k in ("remount", "notify", "remember"):
         if k in p:
             out.append(f"{k} {p[k][0]}")
     for e in elems[1:]:

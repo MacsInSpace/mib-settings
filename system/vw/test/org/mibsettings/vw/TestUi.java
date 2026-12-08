@@ -37,6 +37,9 @@ public final class TestUi {
         tmp = Files.createTempDirectory("mset-ui-test");
         UiLog.path = tmp.resolve("ui.log").toString();
         HostRuntime.installServices();
+        Saver.inlineForTest = true;
+        Screens.inlineForTest = true;
+        golf();
         msdParser();
         sliderWindow();
         pageLifecycle();
@@ -46,7 +49,27 @@ public final class TestUi {
         noAppsDir();
         pageOffSwitch();
         manyApps();
+        homeTile();
         System.out.println("UI_HOST_PASS " + checks);
+    }
+
+    /** The owner's car: the A6/A7-only groups are hidden. */
+    static void golf() throws Exception {
+        Path v = tmp.resolve("version.txt");
+        write(v, "Current train = 'MHI2_ER_VWG13_P4521_2'\n");
+        Msd.trainFile = v.toString();
+        Msd.resetTrainForTest();
+    }
+
+    /** APP.idx next to the .msd, as the installer puts it (tools/msd.py), and the setter beside apps/. */
+    static void installSetter(Path apps) throws Exception {
+        String repo = System.getProperty("mset.repo");
+        Process p = new ProcessBuilder("python3", "-I", repo + "/tools/msd.py",
+                apps.resolve("mib-cluster-map.msd").toString(), apps.toString()).redirectErrorStream(true).start();
+        p.getInputStream().readAllBytes();
+        check(p.waitFor() == 0, "index written");
+        Files.copy(Path.of(repo, "core/sh/mset.sh"), apps.getParent().resolve("mset.sh"));
+        Saver.mset = apps.getParent().resolve("mset.sh").toString();
     }
 
     static void check(boolean ok, String what) {
@@ -78,7 +101,10 @@ public final class TestUi {
             write(store, CONF);
         }
         String msd = new String(Files.readAllBytes(Path.of(System.getProperty("mset.example"))), StandardCharsets.UTF_8)
-                .replace("/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.conf", store.toString());
+                .replace("/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.conf", store.toString())
+                .replace("/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf",
+                        root.resolve("store/owner.conf").toString())
+                .replace("    remount  \"/mnt/app\"\n", "");
         write(apps.resolve("mib-cluster-map.msd"), msd);
         for (int i = 0; i < extraApps; i++) {
             write(root.resolve("store/z" + i + ".conf"), "K=1\n");
@@ -99,7 +125,10 @@ public final class TestUi {
         check(all.length == 1, "broken.msd and notes.txt skipped: " + all.length);
         Msd.App a = all[0];
         check(a.id.equals("mib-cluster-map") && a.title.equals("Cluster map") && a.installed, "app block");
-        check(a.items.size() == 12, "rows (groups and actions not rows): " + a.items.size());
+        check(a.items.size() == 16, "rows for this Golf (A6/A7 groups and actions not rows): " + a.items.size());
+        check(a.groups.size() == 4 && a.groups.elementAt(0).equals("Map") && a.groups.elementAt(3).equals("Logs"),
+                "groups for this car: " + a.groups);
+        check(((Msd.Item) a.items.elementAt(4)).key.equals("GAL_PLAYER_DECODER"), "file order kept");
         Msd.Item sw = (Msd.Item) a.items.elementAt(0);
         check(sw.type.equals("switch") && sw.values[0].equals("1") && sw.values[1].equals("0") && sw.names[0].equals("On"),
                 "switch values");
@@ -107,18 +136,34 @@ public final class TestUi {
         check(readLog().indexOf("MSD_SKIPPED broken.msd") >= 0, "bad file logged");
         Setting theme = new MsdSetting(a, (Msd.Item) a.items.elementAt(1));
         check(theme.current() == -1 && theme.valueText().equals("other: 7"), "unknown value shown as other: " + theme.valueText());
-        Setting dec = new MsdSetting(a, (Msd.Item) a.items.elementAt(3));
+        Setting dec = new MsdSetting(a, (Msd.Item) a.items.elementAt(4));
         check(dec.current() == 0 && dec.valueText().startsWith("Software"), "choice shows its name");
-        check(dec.blocked(1) != null, "read-only build: choices blocked");
+        Saver.mset = null;
+        check(MsdSetting.NO_SETTER.equals(dec.blocked(1)), "no setter installed: values only");
         boolean threw = false;
         try {
             dec.select(1);
         } catch (Exception expected) {
             threw = true;
         }
-        check(threw, "select never saves");
-        Setting info = new MsdSetting(a, (Msd.Item) a.items.elementAt(10));
+        check(threw, "select without a setter never saves");
+        Setting splash = new MsdSetting(a, (Msd.Item) a.items.elementAt(2));
+        check(MsdSetting.INSTALL_TIME.equals(splash.blocked(0)), "install-time setting: set on the card");
+        Setting info = new MsdSetting(a, (Msd.Item) a.items.elementAt(14));
         check(info.valueText().equals("70"), "info row shows the value: " + info.valueText());
+        // an A6/A7: its groups show
+        Path v = tmp.resolve("version-a6.txt");
+        write(v, "Current train = 'MHI2_ER_AU57x_P0901_1'\n");
+        Msd.trainFile = v.toString();
+        Msd.resetTrainForTest();
+        Msd.App a6 = Msd.loadAll(apps.toFile())[0];
+        check(a6.items.size() == 35 && a6.groups.size() == 7, "A6/A7: every group: " + a6.items.size());
+        check(Msd.matches("*_AU57x_*", "MHI2_ER_AU57x_P0901_1") && !Msd.matches("*_AU57x_*", "MHI2_ER_VWG13_P4521_2")
+                && Msd.matches("MHI2_*", "MHI2_") && !Msd.matches("MHI2", "MHI2_X"), "train patterns");
+        Msd.trainFile = tmp.resolve("no-such-file").toString();
+        Msd.resetTrainForTest();
+        check(Msd.loadAll(apps.toFile())[0].items.size() == 35, "train unknown: every setting shown");
+        golf();
         Path missing = appsDir("parser-missing", 0, false);
         Msd.App m = Msd.loadAll(missing.toFile())[0];
         check(!m.installed && new MsdSetting(m, sw).valueText().equals("not installed"), "missing store: not installed");
@@ -288,31 +333,54 @@ public final class TestUi {
         check(!page.isPageVisible() && !page.isPopupVisible(), "activate: factory list shown");
 
         // 6 apps: one list, no parts, nothing to scroll
+        installSetter(Path.of(MenuHook.appsDir));
         page.action(SettingsPage.ACTION_OPEN);
-        check(page.isPageVisible() && page.rowValue(0).equals("12 settings"), "app list, first app: " + page.rowValue(0));
-        check(page.rowCount() == 6 && page.rowValue(5).equals("1 settings"), "all 6 apps in one list: " + page.rowCount());
+        check(page.isPageVisible() && page.rowValue(0).equals("16 settings"), "app list, first app: " + page.rowValue(0));
+        check(page.rowCount() == 6 && page.rowValue(5).equals("1 setting"), "all 6 apps in one list: " + page.rowCount());
         check(page.scrollLimit() <= 91, "6 rows: (almost) no scrolling: " + page.scrollLimit());
-        // open the cluster map app: all 12 settings in one list that scrolls
+        // the cluster map app: its groups for this car
         page.action(SettingsPage.ACTION_ROW);
-        check(page.rowValue(0).equals("On") && page.rowCount() == 12, "app page, one list: " + page.rowCount());
-        check(page.rowValue(11).length() > 0 && !page.rowValue(11).startsWith("Part"), "last setting, no More row");
-        int limit = page.scrollLimit();
-        check(limit >= 6 * 91 && limit <= 8 * 91, "12 rows scroll by about 7 rows: " + limit + " " + page.scrollInfo());
-        check(page.noteText().equals(MsdSetting.READ_ONLY), "read-only note: " + page.noteText());
+        check(page.rowCount() == 4 && page.rowValue(0).equals("4 settings") && page.rowValue(3).equals("5 settings"),
+                "groups: " + page.rowCount());
+        // Map: four rows, no Advanced row
+        page.action(SettingsPage.ACTION_ROW);
+        check(page.rowCount() == 4 && page.rowValue(0).equals("On") && page.rowValue(1).equals("other: 7"),
+                "Map group: " + page.rowValue(1));
+        // save: Day/night -> Always dark, through the installed mset.sh
         page.action(SettingsPage.ACTION_ROW + 1);
         check(page.isPopupVisible(), "row opens the choices");
         page.action(SettingsPage.ACTION_CHOICE + 2);
-        check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.READ_ONLY), "choice refused, note shown");
-        check(bytes(Path.of(MenuHook.appsDir).getParent().getParent().getParent().resolve("store/gal_dualscreen.conf"))
-                .equals(CONF), "store unchanged");
+        check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.SAVING), "saving shown: " + page.noteText());
+        Saver.awaitForTest();
+        Saver.runPendingForTest();
+        Path storeDir = Path.of(MenuHook.appsDir).getParent().getParent().getParent().resolve("store");
+        check(bytes(storeDir.resolve("gal_dualscreen.conf")).indexOf("GAL_SECONDARY_UI_THEME=2\n") >= 0, "saved in the store");
+        check(bytes(storeDir.resolve("owner.conf")).indexOf("GAL_SECONDARY_UI_THEME=2") >= 0, "remembered for the next install");
+        check(page.noteText().startsWith("Saved. Restart the unit") && page.rowValue(1).equals("Always dark"),
+                "saved and shown: " + page.noteText() + " / " + page.rowValue(1));
+        // install-time setting: choices grey, a tap says where to change it, nothing written
+        String before = bytes(storeDir.resolve("gal_dualscreen.conf"));
+        page.action(SettingsPage.ACTION_ROW + 2);
+        page.action(SettingsPage.ACTION_CHOICE + 1);
+        check(page.noteText().equals(MsdSetting.INSTALL_TIME) && bytes(storeDir.resolve("gal_dualscreen.conf")).equals(before),
+                "install-time refused: " + page.noteText());
         page.action(SettingsPage.ACTION_ROW + 1);
         page.action(SettingsPage.ACTION_CHOICE + 5);
         check(page.isPopupVisible(), "unused option slot ignored");
         page.action(SettingsPage.ACTION_DISMISS);
         check(!page.isPopupVisible(), "dismiss");
+        // Logs: two normal rows then "Advanced"
+        page.action(SettingsPage.ACTION_BACK);
+        check(page.rowCount() == 4, "back: up to the groups");
+        page.action(SettingsPage.ACTION_ROW + 3);
+        check(page.rowCount() == 2 && page.rowValue(1).equals("4 settings"), "Logs: Advanced row last: " + page.rowCount());
+        page.action(SettingsPage.ACTION_ROW + 1);
+        check(page.rowCount() == 4 && page.rowValue(2).equals("70"), "advanced rows: " + page.rowValue(2));
+        page.action(SettingsPage.ACTION_BACK);
+        page.action(SettingsPage.ACTION_BACK);
         page.action(12345);
         page.action(SettingsPage.ACTION_BACK);
-        check(page.isPageVisible() && page.rowValue(0).equals("12 settings"), "back: up to the app list");
+        check(page.isPageVisible() && page.rowValue(0).equals("16 settings"), "back: up to the app list");
         page.action(SettingsPage.ACTION_BACK);
         check(!page.isPageVisible(), "back again closes the page");
         HostRuntime.setLifeCycle(handler, 3);
@@ -365,7 +433,90 @@ public final class TestUi {
         page.action(SettingsPage.ACTION_ROW + 23);
         check(page.rowValue(23 - 23).length() > 0 && page.rowValue(page.rowCount() - 1).equals("Part 2 of 2"), "second part");
         page.action(SettingsPage.ACTION_ROW + page.rowCount() - 1);
-        check(page.rowValue(0).equals("12 settings"), "More wraps to the first part");
+        check(page.rowValue(0).equals("16 settings"), "More wraps to the first part");
+        MenuHook.resetForTest();
+    }
+
+    /** HOME grid as on P4521 (Sgm 33077553, list 99828432): tiles with a background, an icon and a label. */
+    static void homeTile() throws Exception {
+        hookEnv("home");
+        View view = new View();
+        view.set_name("Sgm");
+        view.set_targetId(HomeTile.VIEW_ID);
+        view.set_width(1280);
+        view.set_height(640);
+        WidgetList grid = new WidgetList();
+        grid.set_targetId(HomeTile.LIST_ID);
+        final int[] stock = new int[3];
+        WidgetCloneFactory factory = new WidgetCloneFactory() {
+            public WidgetCloneable createWidgetCloneable(WidgetCloneable source) {
+                stock[0]++;
+                return null;
+            }
+
+            public void destroyWidgetCloneable(WidgetCloneable clone) {
+                stock[1]++;
+            }
+        };
+        de.vw.mib.widgets.list.ListItemTransfer transfer = new de.vw.mib.widgets.list.ListItemTransfer() {
+            public boolean transferData(de.vw.mib.widgets.models.ListItemModel item, int a, int b) {
+                stock[2]++;
+                return true;
+            }
+        };
+        grid.setWidgetCloneFactory(factory);
+        grid.setListItemTransfer(transfer);
+        WidgetModel[] tiles = new WidgetModel[3];
+        for (int i = 0; i < 3; i++) {
+            ListItem tile = new ListItem();
+            tile.set_width(235);
+            tile.set_height(154);
+            Button b = new Button();
+            b.set_width(235);
+            b.set_height(154);
+            b.setChildren(new WidgetModel[] {image("Background", 700 + i, 235, 154), image("Icon", 710 + i, 96, 96),
+                text("Label", 720 + i)});
+            tile.setChildren(new WidgetModel[] {b});
+            tiles[i] = tile;
+        }
+        grid.setChildren(tiles);
+        view.setChildren(new WidgetModel[] {grid});
+        Object handler = HostRuntime.createdHandler(view);
+        start(handler);
+        HomeTile t = MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+        check(t != null && t.isAttached(), "HOME tile attached");
+        WidgetModel[] now = grid.getChildren();
+        check(now.length == 4 && now[3] == t.tile() && now[0] == tiles[0], "tile appended last, stock tiles kept");
+        check(SettingsPage.find(t.tile(), "MSET_TILE_ICON") instanceof TileIcon
+                && ((TileIcon) SettingsPage.find(t.tile(), "MSET_TILE_ICON")).get_imageFile().endsWith("/tile.png")
+                && SettingsPage.find(t.tile(), "MSET_TILE_ICON").get_width() == 96, "stock icon replaced by ours");
+        check(SettingsPage.find(t.tile(), "Background") != null, "tile background kept");
+        check(((TextArea) SettingsPage.find(t.tile(), "Label")).get_text().equals(HomeTile.TEXT), "label");
+        check(SettingsPage.find(tiles[0], "Icon") != null && SettingsPage.find(tiles[0], "MSET_TILE_ICON") == null,
+                "stock tile untouched");
+        WidgetCloneFactory wrapped = grid.getWidgetCloneFactory();
+        WidgetCloneable copy = wrapped.createWidgetCloneable((WidgetCloneable) t.tile());
+        check(copy != null && copy != t.tile() && stock[0] == 0, "our tile cloned by us");
+        wrapped.createWidgetCloneable((WidgetCloneable) tiles[0]);
+        check(stock[0] == 1, "stock tiles cloned by the stock factory");
+        check(grid.getListItemTransfer().transferData(t.tile(), 0, 0) && stock[2] == 0, "no stock data into our tile");
+        grid.getListItemTransfer().transferData((de.vw.mib.widgets.models.ListItemModel) tiles[1], 0, 0);
+        check(stock[2] == 1, "stock data into stock tiles");
+        // a tap before App-Connect settings was ever shown: logged, nothing switches
+        Screens.openSettingsFrom(view);
+        check(readLog().indexOf("SCREENS_SMI_UNKNOWN") >= 0, "tap before App-Connect was shown: logged");
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "deinit");
+        check(grid.getChildren() == tiles && grid.getWidgetCloneFactory() == factory && grid.getListItemTransfer() == transfer,
+                "deinit: exact stock list back");
+        // Page off in the green menu hides the tile too
+        hookEnv("home-off");
+        Files.write(Path.of(MenuHook.appsDir).getParent().resolve("OFF"), new byte[0]);
+        grid.setChildren(tiles);
+        Object h2 = HostRuntime.createdHandler(view);
+        start(h2);
+        check(MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) h2) == null && grid.getChildren() == tiles,
+                "Page off: no tile");
         MenuHook.resetForTest();
     }
 

@@ -53,12 +53,13 @@ load_app()
     esac
     IDX="$APPS/$1.idx"
     [ -f "$IDX" ] || fail "$1 is not registered"
-    STORE_TYPE= STORE= REMOUNT= NOTIFY=
+    STORE_TYPE= STORE= REMOUNT= NOTIFY= REMEMBER=
     while read -r W1 W2 W3 REST; do
         case "$W1" in
             store)   STORE_TYPE=$W2; STORE=$W3 ;;
             remount) REMOUNT=$W2 ;;
             notify)  NOTIFY=$W2 ;;
+            remember) REMEMBER=$W2 ;;
         esac
     done < "$IDX"
     [ "$STORE_TYPE" = kv ] || fail "$1: store type '$STORE_TYPE' not supported yet"
@@ -83,6 +84,8 @@ check_value()
         [ "$K" = "$1" ] || continue
         FOUND=$T
         APPLY=$A
+        # an install-time setting is read by the app's installer from its card, not from this store
+        [ "$A" = install ] && fail "$1 is changed with the app's own install (its settings file on the card)"
         case "$T" in
             C)
                 for V in $REST; do
@@ -108,13 +111,24 @@ check_value()
     fail "$1 is not a setting of this app"
 }
 
+# EXIT: the lock goes, and a mount we made writable goes back to read-only
+REMOUNTED=
+finish()
+{
+    rmdir "$LOCK" 2>/dev/null
+    if [ -n "$REMOUNTED" ]; then
+        sync
+        mount -ur "$REMOUNTED" 2>/dev/null
+    fi
+}
+
 lock()
 {
     LOCK="$LOCKDIR/mset-$APP.lock"
     if ! mkdir "$LOCK" 2>/dev/null; then
         fail "another change to $APP is running (remove $LOCK if a reboot didn't)"
     fi
-    trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+    trap 'finish' EXIT
     return 0
 }
 
@@ -147,7 +161,7 @@ cmd_set()
     lock
     if ! writable; then
         [ -n "$REMOUNT" ] || fail "$STORE is read-only"
-        mount -uw "$REMOUNT" 2>/dev/null
+        mount -uw "$REMOUNT" 2>/dev/null && REMOUNTED=$REMOUNT
         writable || fail "$STORE is read-only (remount of $REMOUNT failed)"
     fi
 
@@ -183,6 +197,15 @@ cmd_set()
         fail "read back '$GOT', expected '$VAL'; backup restored"
     fi
     log "$APP: $KEY $OLD -> $VAL"
+    # the app's file of the owner's choices: its next install keeps this one
+    if [ -n "$REMEMBER" ]; then
+        if remember_line; then
+            log "$APP: remembered in $REMEMBER"
+        else
+            echo "Note: not remembered for the app's next install."
+            log "$APP: could not write $REMEMBER"
+        fi
+    fi
     case "$APPLY" in
         live)    echo "$KEY = $VAL" ;;
         connect) echo "$KEY = $VAL (next phone connection)" ;;
@@ -192,6 +215,28 @@ cmd_set()
     if [ -n "$NOTIFY" ] && [ -x "$NOTIFY" ]; then
         "$NOTIFY" "$KEY" "$VAL" >/dev/null 2>&1
     fi
+    return 0
+}
+
+# remember_line: every KEY= line goes, one KEY=VAL is added (the app reads the first one)
+remember_line()
+{
+    case "$REMEMBER" in
+        /*) ;;
+        *) return 1 ;;
+    esac
+    R_NEW="$REMEMBER.mset-new"
+    if [ -f "$REMEMBER" ]; then
+        grep -v "^[ 	]*$KEY[ 	]*=" "$REMEMBER" > "$R_NEW"
+    else
+        : > "$R_NEW"
+    fi
+    [ -f "$R_NEW" ] || return 1
+    echo "$KEY=$VAL" >> "$R_NEW" || { rm -f "$R_NEW"; return 1; }
+    grep "^$KEY=$VAL\$" "$R_NEW" > /dev/null 2>&1 || { rm -f "$R_NEW"; return 1; }
+    mv -f "$R_NEW" "$REMEMBER" || { rm -f "$R_NEW"; return 1; }
+    chmod 644 "$REMEMBER" 2>/dev/null
+    sync
     return 0
 }
 

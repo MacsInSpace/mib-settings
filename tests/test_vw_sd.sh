@@ -27,6 +27,9 @@ setup()
     cp "$SRC/system/vw/sd/"*.sh "$SRC/system/vw/sd/TRAINS" "$T/card/MibSettings/"
     echo "jar" > "$T/card/MibSettings/MibSettings.jar"
     cp "$SRC/apps/mib-cluster-map.msd" "$T/card/MibSettings/apps/"
+    cp "$SRC/build/mib-cluster-map.idx" "$T/card/MibSettings/apps/"
+    cp "$SRC/core/sh/mset.sh" "$T/card/MibSettings/"
+    mkdir -p "$T/card/MibSettings/icons"; cp "$SRC/system/vw/sd/icons/tile.png" "$T/card/MibSettings/icons/"
     cp "$SRC/system/vw/sd/GEM/mib-settings.esd" "$T/card/MibSettings/GEM/"
     cp "$SRC/system/vw/sd/final/"*.sh "$T/card/MibSettings/final/"
     # as the unit reports it (#: a car test failed on the exact match)
@@ -43,6 +46,16 @@ awk '/# mib-settings$/ { s = 1; next } s && /^\$J9 / { f = 1 } { s = 0 } END { e
 [ $(($(wc -l < "$L") - $(wc -l < "$T/orig.sh"))) -eq 1 ] && ok || bad "only one line more"
 same_file "$T/orig.sh" "$T/app/eso/hmi/lsd/lsd.sh.before_MibSettings" && ok || bad "backup is the original"
 [ -f "$T/app/eso/hmi/lsd/mibsettings/apps/mib-cluster-map.msd" ] && ok || bad "app registered"
+MS="$T/app/eso/hmi/lsd/mibsettings"
+same_file "$SRC/core/sh/mset.sh" "$MS/mset.sh" && [ -f "$MS/apps/mib-cluster-map.idx" ] && ok || bad "setter and index installed"
+[ -s "$MS/tile.png" ] && ok || bad "HOME tile icon installed"
+# the installed setter saves into the store named in the index (pointed at a copy here)
+mkdir -p "$T/store"; echo "GAL_PLAYER_DECODER=sw" > "$T/store/conf"
+sed "s|^store kv .*|store kv $T/store/conf|; s|^remember .*|remember $T/store/owner|; /^remount /d" "$MS/apps/mib-cluster-map.idx" > "$T/idx" && mv "$T/idx" "$MS/apps/mib-cluster-map.idx"
+MSET_LOCKDIR="$T" MSET_LOG="$T/msetlog" $SH "$MS/mset.sh" set mib-cluster-map GAL_PLAYER_DECODER hw > "$T/out" 2>&1
+grep -q '^GAL_PLAYER_DECODER=hw$' "$T/store/conf" && grep -q '^GAL_PLAYER_DECODER=hw$' "$T/store/owner" && ok || { bad "installed setter saves"; cat "$T/out"; }
+MSET_LOCKDIR="$T" MSET_LOG="$T/msetlog" $SH "$MS/mset.sh" set mib-cluster-map CLUSTERMAP_FULL_FRAME 1 > "$T/out" 2>&1
+[ $? -ne 0 ] && ! grep -q CLUSTERMAP_FULL_FRAME "$T/store/conf" && ok || bad "install-time setting refused on the unit"
 UJ="$T/app/eso/hmi/lsd/jars/MibSettings.jar"
 same_file "$T/card/MibSettings/MibSettings.jar" "$UJ" && ok || bad "jar copied to the unit's jars folder"
 ! grep '# mib-settings$' "$L" | grep -q "$T/card/MibSettings/MibSettings.jar" && ok || bad "line does not load the jar from the card (not mounted at boot)"

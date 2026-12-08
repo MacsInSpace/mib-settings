@@ -143,11 +143,27 @@ if [ "$INSTALLED_LINE" -eq 0 ]; then
 fi
 
 mkdir -p "$APPS" || fail "could not create $APPS"
-for m in "$HERE"/apps/*.msd; do
+for m in "$HERE"/apps/*.msd "$HERE"/apps/*.idx; do
     [ -f "$m" ] || continue
     cp "$m" "$APPS/" || fail "could not copy $m"
-    say "Registered: ${m##*/}"
+    case "$m" in *.msd) say "Registered: ${m##*/}" ;; esac
 done
+# the setter the page runs to save (core/sh/mset.sh); read back like the jar
+if [ -f "$HERE/mset.sh" ]; then
+    cp "$HERE/mset.sh" "$LSD_DIR/mibsettings/mset.sh.mset_new" &&
+        same_file "$HERE/mset.sh" "$LSD_DIR/mibsettings/mset.sh.mset_new" &&
+        mv -f "$LSD_DIR/mibsettings/mset.sh.mset_new" "$LSD_DIR/mibsettings/mset.sh" ||
+        { rm -f "$LSD_DIR/mibsettings/mset.sh.mset_new"; fail "could not install the setter mset.sh"; }
+    chmod 755 "$LSD_DIR/mibsettings/mset.sh" 2>/dev/null
+    say "Setter: $LSD_DIR/mibsettings/mset.sh (the page can save)"
+else
+    say "No mset.sh on the card: the page shows values only."
+fi
+# the HOME tile's icon (a missing icon leaves the tile without a picture, nothing else)
+if [ -f "$HERE/icons/tile.png" ]; then
+    cp "$HERE/icons/tile.png" "$LSD_DIR/mibsettings/tile.png" && say "HOME tile icon installed." ||
+        say "Note: the HOME tile icon could not be copied."
+fi
 if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then
     sed "s|\"/fs/sda0/MibSettings/|\"$HERE/|g" "$ESD_SRC" > "$ESD.mset_new" || fail "could not write $ESD.mset_new"
     if grep -q "\"$HERE/status.sh\"" "$ESD.mset_new"; then

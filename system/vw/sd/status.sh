@@ -32,6 +32,10 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     echo "--- jar on the unit / on the card"
     ls -l "$LSD_DIR/jars/MibSettings.jar" 2>&1
     ls -l "$HERE/MibSettings.jar" 2>&1
+    echo "--- setter (saving) and HOME tile icon"
+    ls -l "$LSD_DIR/mibsettings/mset.sh" "$LSD_DIR/mibsettings/tile.png" 2>&1
+    echo "--- last saves (/tmp/mib-settings.log)"
+    tail -8 /tmp/mib-settings.log 2>/dev/null || echo "(none this start)"
     echo "--- page switch (green menu Page off / Page on)"
     if [ -f "$LSD_DIR/mibsettings/OFF" ]; then echo "page: OFF (factory screen)"; else echo "page: on"; fi
     echo "--- registered apps"

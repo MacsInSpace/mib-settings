@@ -14,6 +14,9 @@ cp "$R/system/vw/sd/GEM/mib-settings.esd" "$O/GEM/"
 cp "$R/system/vw/sd/final/finalScript.sh" "$R/system/vw/sd/final/update_run.sh" "$O/final/"
 python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$R/build/idx" >/dev/null
 cp "$R/apps/mib-cluster-map.msd" "$O/apps/"
+python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
+cp "$R/core/sh/mset.sh" "$O/"
+mkdir -p "$O/icons" && cp "$R/system/vw/sd/icons/tile.png" "$O/icons/"
 # Ready-made markers: move one up into MibSettings/ to change what the update does.
 M="$O/to uninstall, move this file up one folder"
 mkdir -p "$M"
@@ -28,5 +31,5 @@ bad=$(perl -ne 'if (/\r|[^\x00-\x7F]/) { print "$ARGV\n"; close ARGV }' "$O"/*.s
 [ -z "$bad" ] || { echo "REJECTED: CR or non-ASCII in: $bad"; exit 1; }
 VER="test-$(date +%y%m%d%H%M)-$(git -C "$R" rev-parse --short HEAD 2>/dev/null || echo local)"
 python3 "$R/tools/make_metainfo.py" "$S" "$VER"
-(cd "$O" && shasum -a 256 MibSettings.jar *.sh TRAINS apps/*.msd GEM/*.esd final/*.sh > SHA256SUMS.txt)
+(cd "$O" && shasum -a 256 MibSettings.jar *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh icons/*.png > SHA256SUMS.txt)
 echo "$S  ($VER)"; (cd "$S" && find . -type f | sort)

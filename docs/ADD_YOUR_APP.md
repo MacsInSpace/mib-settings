@@ -56,8 +56,12 @@ If mib-settings isn't installed, the file does nothing.
 
 ## What the owner sees
 
-App-Connect > Settings > Add-on settings > your title > your settings, in one list that
-scrolls (touch or the knob), like the factory setup lists. Keep each `label` under about
+HOME > Add-on settings (rocket tile), or App-Connect > Settings > Add-on settings, then
+your title > your groups > your settings, each level one list that scrolls (touch or the
+knob), like the factory setup lists. Use `group` for sections, `level advanced` for what
+most owners never touch, and `only` for settings that exist on some cars only: the page
+hides them elsewhere. A choice the owner picks is saved at once by `mset.sh` (checked,
+backed up, written, read back); `apply install` settings are shown read-only. Keep each `label` under about
 35 characters so it fits beside its value; past 24 settings the last row becomes "More".
 Nothing in the page is app-specific: what your `.msd` declares is what the owner sees,
 so every app gets the same page. A value that isn't in your list shows as "other: VALUE" and is never

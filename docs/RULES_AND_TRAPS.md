@@ -60,6 +60,20 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
 - **Paging is a smell.** The factory setup screens scroll; a "Part 1 of 4" page does not
   look native and owners notice (first car test, 8 Dec 2026).
 
+## Java on the unit (J9, class format 46)
+
+- **No class literals** (`Foo.class`, `synchronized (Foo.class)`): use a lock object and
+  `Class.forName("...")`. The patcher refuses them.
+- **No `+` on strings with non-constants**: javac makes a StringBuilder, which J9 CDC
+  lacks. Use StringBuffer. RefCheck catches it.
+- **Keep try/catch out of loops that cast**: the bytecode verifier merges the loop's local
+  with the caught Throwable and fails; move the body into a helper (`removeTap`).
+- **A child process needs the unit's PATH**, including `/mnt/app/armle/{bin,sbin,usr/bin,
+  usr/sbin}`: `awk` and `sed` live there on P4521. Pass only PATH (not the HMI's
+  LD_PRELOAD).
+- **The unit's shell has no `printf`**: use `echo`, in tests too (the unit_sim image
+  catches it).
+
 ## lsd.sh (how the HMI starts)
 
 - **Back up, change one line, check, then move.** Copy `lsd.sh` aside once, write the

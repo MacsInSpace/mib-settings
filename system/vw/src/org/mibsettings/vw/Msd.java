@@ -21,13 +21,17 @@ final class Msd {
         String title = "";
         String storeType = "";
         String store = "";
-        final Vector items = new Vector();   // Item
+        final Vector items = new Vector();   // Item, the ones for this car only
+        final Vector groups = new Vector();  // String, in file order, only groups with items for this car
         final java.util.Hashtable values = new java.util.Hashtable();
         boolean installed;
     }
 
-    /** One element: switch, tristate, choice, slider, info (groups and actions are not rows in this build). */
+    /** One element: switch, tristate, choice, slider, info (actions are not rows in this build). */
     static final class Item {
+        String group = "";
+        boolean advanced;
+        String[] only;
         String type = "";
         String key = "";
         String label = "";
@@ -37,7 +41,104 @@ final class Msd {
         String apply = "reboot";
     }
 
+    /** Where the unit names its train (Current train = 'MHI2_ER_VWG13_P4521_2'). Host tests point it elsewhere. */
+    static String trainFile = "/net/rcc/dev/shmem/version.txt";
+    private static String train;
+    private static boolean trainRead;
+
     private Msd() {
+    }
+
+    /** The unit's train, read once; null when unknown (then every "only" item is shown). */
+    static String train() {
+        if (!trainRead) {
+            trainRead = true;
+            train = readTrain(trainFile);
+            UiLog.log(new StringBuffer("TRAIN ").append(train == null ? "unknown, showing every setting" : train)
+                    .toString());
+        }
+        return train;
+    }
+
+    static void resetTrainForTest() {
+        trainRead = false;
+        train = null;
+    }
+
+    private static String readTrain(String path) {
+        BufferedReader in = null;
+        try {
+            in = new BufferedReader(new InputStreamReader(new FileInputStream(path), "UTF-8"));
+            String line;
+            while ((line = in.readLine()) != null) {
+                int at = line.indexOf("Current train");
+                int eq = line.indexOf('=', at);
+                if (at < 0 || eq < 0) {
+                    continue;
+                }
+                StringBuffer v = new StringBuffer();
+                for (int i = eq + 1; i < line.length(); i++) {
+                    char c = line.charAt(i);
+                    if (c != ' ' && c != '\t' && c != '\'' && c != '"' && c != '\r') {
+                        v.append(c);
+                    }
+                }
+                return v.length() == 0 ? null : v.toString();
+            }
+        } catch (Throwable error) {
+            // no file on this unit: unknown
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                    // read only
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Glob with * only: "*_AU57x_*" matches MHI2_ER_AU57x_P0901_1. */
+    static boolean matches(String pattern, String text) {
+        return match(pattern, 0, text, 0);
+    }
+
+    private static boolean match(String p, int i, String t, int j) {
+        while (i < p.length()) {
+            char c = p.charAt(i);
+            if (c == '*') {
+                for (int k = j; k <= t.length(); k++) {
+                    if (match(p, i + 1, t, k)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            if (j >= t.length() || t.charAt(j) != c) {
+                return false;
+            }
+            i++;
+            j++;
+        }
+        return j == t.length();
+    }
+
+    /** True when the item is for this car: no "only", unknown train, or one pattern matches. */
+    static boolean forThisCar(String[] only) {
+        if (only == null || only.length == 0) {
+            return true;
+        }
+        String t = train();
+        if (t == null) {
+            return true;
+        }
+        for (int i = 0; i < only.length; i++) {
+            if (matches(only[i], t)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Every *.msd in dir, sorted by file name; bad ones are skipped. */
@@ -72,6 +173,11 @@ final class Msd {
         App app = new App();
         Item item = null;
         boolean inApp = false;
+        boolean inGroup = false;
+        String group = "";
+        boolean groupAdvanced = false;
+        String[] groupOnly = null;
+        Vector all = new Vector();
         BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"));
         try {
             String line;
@@ -89,7 +195,13 @@ final class Msd {
                     }
                     item = null;
                     inApp = false;
-                    if (t[0].equals("app")) {
+                    inGroup = false;
+                    if (t[0].equals("group")) {
+                        group = t[1];
+                        groupAdvanced = false;
+                        groupOnly = null;
+                        inGroup = true;
+                    } else if (t[0].equals("app")) {
                         if (app.id.length() > 0) {
                             throw new IllegalStateException("two app elements");
                         }
@@ -99,9 +211,20 @@ final class Msd {
                         item = new Item();
                         item.type = t[0];
                         item.key = t[1];
-                        app.items.addElement(item);
+                        item.group = group;
+                        item.advanced = groupAdvanced;
+                        item.only = groupOnly;
+                        all.addElement(item);
                     }
-                    // group and action: not shown in this build
+                    // action: not shown in this build
+                    continue;
+                }
+                if (inGroup) {
+                    if (t[0].equals("level") && t.length == 2) {
+                        groupAdvanced = t[1].equals("advanced");
+                    } else if (t[0].equals("only")) {
+                        groupOnly = rest(t);
+                    }
                     continue;
                 }
                 if (inApp) {
@@ -124,8 +247,15 @@ final class Msd {
         if (app.title.length() == 0) {
             app.title = app.id;
         }
-        for (int i = 0; i < app.items.size(); i++) {
-            check((Item) app.items.elementAt(i));
+        for (int i = 0; i < all.size(); i++) {
+            Item it = (Item) all.elementAt(i);
+            check(it);
+            if (forThisCar(it.only)) {
+                app.items.addElement(it);
+                if (!app.groups.contains(it.group)) {
+                    app.groups.addElement(it.group);
+                }
+            }
         }
         return app;
     }
@@ -149,6 +279,10 @@ final class Msd {
             item.values = put(item.values, 1, t[1]);
         } else if (name.equals("apply") && t.length == 2) {
             item.apply = t[1];
+        } else if (name.equals("level") && t.length == 2) {
+            item.advanced = t[1].equals("advanced");
+        } else if (name.equals("only")) {
+            item.only = rest(t);
         } else if (name.equals("limits") && t.length == 4) {
             item.min = Integer.parseInt(t[1]);
             item.max = Integer.parseInt(t[2]);

@@ -71,7 +71,20 @@ action savelogs
 | `action ID` | `label`, `run` | `confirm "text"`, `level` |
 | `group "Name"` | | `level` (applies to the elements after it) |
 
-`apply`: `live` | `connect` | `reboot` | `install` (default `reboot`).
+`apply`: `live` | `connect` | `reboot` | `install` (default `reboot`). `install` means the
+app's installer reads the setting from its card: the page shows it but never changes it
+("change it on the card, then install again"), and `mset.sh` refuses it.
+
+`only PATTERN...` (on a group or a setting): show it only on these trains; `*` matches
+any run of characters (`*_AU57x_*`). The page reads the unit's train once; when it can't,
+everything shows. Use it so owners see only what exists in their car.
+
+Groups are sub-pages: an app with more than one group opens to its group list. Settings
+marked `level advanced` sit behind an "Advanced" row at the end of their group.
+
+App property `remember PATH`: the app's own file of the owner's choices. After a save,
+`mset.sh` replaces the key's lines there with `KEY=VALUE` (creating the file), so the app's
+next install keeps the choice. mib-cluster-map uses `gal_dualscreen.owner.conf`.
 `level`: `normal` | `advanced` (default `normal`).
 
 A value not in `values` / outside `limits` is shown as "other: VALUE" and is never

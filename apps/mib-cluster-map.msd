@@ -1,20 +1,26 @@
-# mib-settings definition for mib-cluster-map (example, not shipped yet)
+# mib-settings definition for mib-cluster-map
 #
-# The store is the INSTALLED copy of gal_dualscreen.conf. The installer resolves
-# every "auto" line there to a real value, and the hook treats an unknown value
-# (including "auto") as off. So on the unit these are plain choices, not tristates.
-# A tristate needs an app that resolves "auto" at run time.
+# Writable here = exactly what mib-cluster-map's own green menu switches on the unit
+# (scripts/menu_switch.sh in that repo): one line in the installed settings file, same
+# values, same timing. The page also writes the owner's saved lines
+# (gal_dualscreen.owner.conf) so the next cluster-map install keeps the choice.
+# Everything else is read by cluster-map's installer from the card: shown here with
+# "apply install", read-only ("change it on the card and install again").
 #
-# Paths below are examples. The app's installer writes the real ones at install
-# (it knows where it mounted the card and put the conf); never ship /fs/sda0 fixed.
+# The installer resolves every "auto" line to a real value in the installed file, so
+# on the unit these are plain choices.
+#
+# "only" hides a group on other cars: *_AU57x_* is the Audi A6/A7 C7.5 (K3663 and
+# friends), where the extra keys and the cockpit media screen exist.
 
 app mib-cluster-map
     title    "Cluster map"
-    version  "1.2.17"
+    version  "1.2.18"
     store    kv "/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.conf"
     remount  "/mnt/app"
+    remember "/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf"
 
-group "Cluster map"
+group "Map"
 
 switch GAL_DUALSCREEN_ENABLE
     label    "Phone map on the cockpit"
@@ -22,13 +28,14 @@ switch GAL_DUALSCREEN_ENABLE
     off      0
     default  1
     apply    reboot
+    help     "Off leaves everything installed (for a wireless adapter that stops working with the map)."
 
 choice GAL_SECONDARY_UI_THEME
     label    "Day/night"
     values   0 1 2
     names    "Follow the headlights" "Always light" "Always dark"
     default  0
-    apply    connect
+    apply    reboot
     help     "Waze stays dark whatever is set."
 
 switch CLUSTERMAP_SPLASH
@@ -36,16 +43,30 @@ switch CLUSTERMAP_SPLASH
     on       1
     off      0
     default  1
-    apply    reboot
+    apply    install
+
+switch CLUSTERMAP_CARPLAY
+    label    "CarPlay map"
+    on       1
+    off      0
+    default  1
+    apply    install
 
 group "Picture"
 
 choice GAL_PLAYER_DECODER
     label    "Decoder"
     values   sw hw
-    names    "Software (works everywhere)" "Unit's decoder"
+    names    "Software" "Unit's decoder"
     default  sw
-    apply    reboot
+    apply    connect
+
+switch GAL_PLAYER_REASSERT
+    label    "Keep the phone's map"
+    on       1
+    off      0
+    default  0
+    apply    connect
 
 switch CLUSTERMAP_FULL_FRAME
     label    "Sharper map (full frame)"
@@ -59,46 +80,205 @@ switch GAL_ACK_EVERY_FRAME
     on       1
     off      0
     default  0
-    apply    reboot
+    apply    install
 
 choice GAL_PLAYER_PRIORITY_CAP
     label    "Player priority cap"
     values   0 12
     names    "Off" "12"
     default  0
-    apply    reboot
+    apply    install
     level    advanced
 
-group "Buttons"
+group "Android Auto extras"
+
+switch CLUSTERMAP_ADD_NAVIGNORE
+    label    "Keep the map during a route"
+    on       1
+    off      0
+    default  0
+    apply    install
+
+switch CLUSTERMAP_KEEP_ARROWS
+    label    "Keep the turn arrows"
+    on       1
+    off      0
+    default  0
+    apply    install
+
+group "Wheel keys"
+    only     *_AU57x_*
 
 choice CLUSTERMAP_WHEEL_KEYS
-    label    "Wheel buttons (A6/A7 K3663)"
-    values   0 remap
-    names    "Stock" "Next/previous song"
+    label    "Wheel keys"
+    values   0 remap log
+    names    "Off (stock)" "On" "Log only"
     default  0
-    apply    install
+    apply    live
+
+choice CLUSTERMAP_WHEEL_KEYS_NEXT
+    label    "Voice key"
+    values   0 140001
+    names    "Stock (Siri)" "Next track"
+    default  0
+    apply    live
+
+choice CLUSTERMAP_WHEEL_KEYS_PREV
+    label    "Nav-info key"
+    values   0 40961
+    names    "Stock" "Previous track"
+    default  0
+    apply    live
+
+switch CLUSTERMAP_WHEEL_KEYS_DOUBLE_NEXT
+    label    "Voice key double tap = Siri"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_WHEEL_KEYS_DOUBLE_PREV
+    label    "Nav-info double tap = repeat"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+group "TEL, CAR and RADIO keys"
+    only     *_AU57x_*
 
 choice CLUSTERMAP_TEL_KEY
-    label    "TEL key (A6/A7 K3663)"
-    values   0 smartphone
-    names    "Stock" "Opens CarPlay / Android Auto"
+    label    "TEL key"
+    values   0 smartphone log
+    names    "Stock" "Opens CarPlay / AA" "Log only"
     default  0
-    apply    install
+    apply    live
 
-group "Advanced"
-    level    advanced
+choice CLUSTERMAP_TEL_KEY_LED
+    label    "TEL light"
+    values   0 any
+    names    "Stock" "On with CarPlay / AA"
+    default  0
+    apply    live
+
+switch CLUSTERMAP_TEL_KEY_PLAY
+    label    "TEL starts CarPlay's music"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+choice CLUSTERMAP_CAR_KEY
+    label    "Hold CAR"
+    values   0 lift log
+    names    "Stock" "Raise / lower" "Log only"
+    default  0
+    apply    live
+
+switch CLUSTERMAP_CAR_KEY_POPUP
+    label    "Raise / lower banner"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_CAR_KEY_FLASH
+    label    "Raise / lower flash"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+choice CLUSTERMAP_HEATER_KEY
+    label    "Hold RADIO"
+    values   0 toggle log
+    names    "Stock" "Heater" "Log only"
+    default  0
+    apply    live
+
+switch CLUSTERMAP_HEATER_KEY_POPUP
+    label    "Heater banner"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+group "Media and calls"
+    only     *_AU57x_*
+
+switch CLUSTERMAP_MEDIA_TEXT_TAB
+    label    "Track title in the tab"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_MEDIA_TEXT_ROWS
+    label    "Plain media rows"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_MEDIA_TEXT_HEADER
+    label    "Hide the Apple CarPlay line"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_CALL_LOG
+    label    "CarPlay calls"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+
+switch CLUSTERMAP_MEDIA_TEXT_CALL
+    label    "Caller on the cockpit"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+switch CLUSTERMAP_AUDIO_FIX
+    label    "Music back after a call"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+group "Logs"
+
+switch GAL_PLAYER_STATS
+    label    "Performance figures in the log"
+    on       1
+    off      0
+    default  0
+    apply    connect
 
 slider GAL_HOOK_LOG_MAX_MB
     label    "Log size (MB)"
     limits   1 10 1
     default  1
-    apply    reboot
+    apply    install
+    level    advanced
+
+switch GAL_DUALSCREEN_DEBUG
+    label    "Full trace"
+    on       1
+    off      0
+    default  0
+    apply    install
+    level    advanced
 
 info GAL_VC_CONTEXT
-    label    "Cockpit context (set by the installer)"
+    label    "Cockpit context"
+    level    advanced
 
 info GAL_SECONDARY_FPS
     label    "Declared frame rate"
+    level    advanced
 
 action status
     label    "Status and compatibility check"

@@ -23,8 +23,8 @@ setup()
 {
     rm -rf "$T"; mkdir -p "$T/root/apps" "$T/store" "$T/tmp"
     cp "$SRC/core/sh/mset.sh" "$T/root/mset.sh"
-    sed "s|^store kv .*|store kv $T/store/gal_dualscreen.conf|; /^remount /d" \
-        "$SRC/build/mib-cluster-map.idx" > "$T/root/apps/mib-cluster-map.idx"
+    sed "s|^store kv .*|store kv $T/store/gal_dualscreen.conf|; s|^remember .*|remember $T/store/owner.conf|; /^remount /d" \
+        "$SRC/build/test-app.idx" > "$T/root/apps/test-app.idx"
     cat > "$T/store/gal_dualscreen.conf" <<'EOF'
 # comment line, kept
 GAL_DUALSCREEN_ENABLE=1
@@ -39,53 +39,64 @@ M() { MSET_LOG="$T/tmp/log" MSET_LOCKDIR="$T/tmp" $SH "$T/root/mset.sh" "$@"; }
 C="$T/store/gal_dualscreen.conf"
 
 setup
-OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2)
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2)
 grep -q '^GAL_SECONDARY_UI_THEME=2$' "$C" && ok || bad "choice set: $OUT"
 [ -f "$C.mset-bak" ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C.mset-bak" && ok || bad "backup made before write"
 grep -q '^# comment line, kept$' "$C" && grep -q '^#GAL_PLAYER_DECODER=hw$' "$C" && ok || bad "comments kept"
 echo "$OUT" | grep -q 'next phone connection' && ok || bad "apply message: $OUT"
 
-M set mib-cluster-map GAL_SECONDARY_UI_THEME 1 >/dev/null
+M set test-app GAL_SECONDARY_UI_THEME 1 >/dev/null
 grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C.mset-bak" && ok || bad "backup taken once per boot, not overwritten"
 
-OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 7); RC=$?
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 7); RC=$?
 [ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=1$' "$C" && ok || bad "value outside list refused ($RC): $OUT"
-OUT=$(M set mib-cluster-map GAL_HOOK_LOG_MAX_MB 11); RC=$?
+OUT=$(M set test-app GAL_HOOK_LOG_MAX_MB 11); RC=$?
 [ $RC -ne 0 ] && ok || bad "slider above max refused: $OUT"
-OUT=$(M set mib-cluster-map GAL_HOOK_LOG_MAX_MB 0x1); RC=$?
+OUT=$(M set test-app GAL_HOOK_LOG_MAX_MB 0x1); RC=$?
 [ $RC -ne 0 ] && ok || bad "slider non-number refused: $OUT"
-M set mib-cluster-map GAL_HOOK_LOG_MAX_MB 4 >/dev/null && grep -q '^GAL_HOOK_LOG_MAX_MB=4$' "$C" && ok || bad "slider set"
-OUT=$(M set mib-cluster-map GAL_VC_CONTEXT 72); RC=$?
+M set test-app GAL_HOOK_LOG_MAX_MB 4 >/dev/null && grep -q '^GAL_HOOK_LOG_MAX_MB=4$' "$C" && ok || bad "slider set"
+OUT=$(M set test-app GAL_VC_CONTEXT 72); RC=$?
 [ $RC -ne 0 ] && grep -q '^GAL_VC_CONTEXT=70$' "$C" && ok || bad "info is read-only: $OUT"
-OUT=$(M set mib-cluster-map NOT_A_KEY 1); RC=$?
+OUT=$(M set test-app NOT_A_KEY 1); RC=$?
 [ $RC -ne 0 ] && ok || bad "unknown key refused: $OUT"
 OUT=$(M set ../etc KEY 1); RC=$?
 [ $RC -ne 0 ] && ok || bad "bad app id refused: $OUT"
 
 # key missing from the store: appended
-M set mib-cluster-map CLUSTERMAP_SPLASH 0 >/dev/null && grep -q '^CLUSTERMAP_SPLASH=0$' "$C" && ok || bad "missing key appended"
+M set test-app CLUSTERMAP_SPLASH 0 >/dev/null && grep -q '^CLUSTERMAP_SPLASH=0$' "$C" && ok || bad "missing key appended"
 # duplicate key: refused, file unchanged
 echo 'GAL_DUALSCREEN_ENABLE=1' >> "$C"; cp "$C" "$T/before"
-OUT=$(M set mib-cluster-map GAL_DUALSCREEN_ENABLE 0); RC=$?
+OUT=$(M set test-app GAL_DUALSCREEN_ENABLE 0); RC=$?
 [ $RC -ne 0 ] && same_file "$C" "$T/before" && ok || bad "duplicate key refused: $OUT"
 
+# remembered for the app's next install: one line per key, other lines kept
+setup; { echo OTHER=1; echo GAL_SECONDARY_UI_THEME=0; } > "$T/store/owner.conf"
+M set test-app GAL_SECONDARY_UI_THEME 2 >/dev/null
+[ "$(grep -c '^GAL_SECONDARY_UI_THEME=' "$T/store/owner.conf")" = 1 ] && grep -q '^GAL_SECONDARY_UI_THEME=2$' "$T/store/owner.conf" && grep -q '^OTHER=1$' "$T/store/owner.conf" && ok || bad "remembered"
+rm "$T/store/owner.conf"; M set test-app GAL_PLAYER_DECODER hw >/dev/null
+grep -q '^GAL_PLAYER_DECODER=hw$' "$T/store/owner.conf" && ok || bad "remember file created"
+# install-time setting: refused, nothing written
+cp "$C" "$T/before"
+OUT=$(M set test-app CLUSTERMAP_FULL_FRAME 1); RC=$?
+[ $RC -ne 0 ] && same_file "$C" "$T/before" && echo "$OUT" | grep -q "own install" && ok || bad "install-time refused: $OUT"
+
 # lock held: refused
-setup; mkdir "$T/tmp/mset-mib-cluster-map.lock"
-OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2); RC=$?
+setup; mkdir "$T/tmp/mset-test-app.lock"
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2); RC=$?
 [ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && ok || bad "lock respected: $OUT"
-rmdir "$T/tmp/mset-mib-cluster-map.lock"
-M set mib-cluster-map GAL_SECONDARY_UI_THEME 2 >/dev/null; [ -d "$T/tmp/mset-mib-cluster-map.lock" ] && bad "lock left behind" || ok
+rmdir "$T/tmp/mset-test-app.lock"
+M set test-app GAL_SECONDARY_UI_THEME 2 >/dev/null; [ -d "$T/tmp/mset-test-app.lock" ] && bad "lock left behind" || ok
 
 # not installed
 setup; rm "$C"
-OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2); RC=$?
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2); RC=$?
 [ $RC -ne 0 ] && [ ! -f "$C" ] && ok || bad "missing store refused, not created: $OUT"
-M show mib-cluster-map | grep -q 'not installed' && ok || bad "show says not installed"
+M show test-app | grep -q 'not installed' && ok || bad "show says not installed"
 
 # read-only store and no remount allowed: refused, unchanged
 setup; chmod a-w "$T/store"
 if [ "$(id -u)" != 0 ]; then
-    OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2); RC=$?
+    OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2); RC=$?
     [ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && ok || bad "read-only refused: $OUT"
 fi
 chmod u+w "$T/store"
@@ -93,13 +104,13 @@ chmod u+w "$T/store"
 # show / get
 setup
 M show | grep -q '^   GAL_VC_CONTEXT = 70$' && ok || bad "show all"
-[ "$(M get mib-cluster-map GAL_PLAYER_DECODER)" = sw ] && ok || bad "get ignores commented line"
+[ "$(M get test-app GAL_PLAYER_DECODER)" = sw ] && ok || bad "get ignores commented line"
 
 # a key kept in the app's own format (index line X): refused, nothing written
 setup
 awk '/^C GAL_SECONDARY_UI_THEME / { print "X GAL_SECONDARY_UI_THEME own-store" } { print }' \
-    "$T/root/apps/mib-cluster-map.idx" > "$T/idx" && mv "$T/idx" "$T/root/apps/mib-cluster-map.idx"
-OUT=$(M set mib-cluster-map GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
+    "$T/root/apps/test-app.idx" > "$T/idx" && mv "$T/idx" "$T/root/apps/test-app.idx"
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
 [ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && [ ! -f "$C.mset-bak" ] && ok || bad "own-store key refused: $OUT"
 
 rm -rf "$T"

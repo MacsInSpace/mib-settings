@@ -1,7 +1,17 @@
 # HOME screen tile (VW)
 
-Status: research done 2026-12-06, code next. Comes after the App-Connect page passes its
-car test. Placeholder icon: a plain circle (proper icon later).
+Status: built 2026-12-08, host-tested, first car test next. Icon: rocket in a circle
+(`system/vw/sd/icons/tile.svg` -> `tile.png`, installed as `lsd/mibsettings/tile.png`).
+The App-Connect entry stays for this test (a way in if the tap fails); it goes once the
+tile is proven.
+
+What the first car test must show (`/tmp/mib-settings-ui.log`):
+- `HOME_TILE_SEED` (the stock tile's widget tree, to make the icon exact) and
+  `HOME_TILE_ATTACHED`; the tile on HOME with the rocket and "Add-on settings".
+- Tap before App-Connect settings was shown since the start: `SCREENS_SMI_UNKNOWN`
+  (known limit of this build: the desktop only knows that handler once it was shown).
+- Open App-Connect > Settings once (`SCREENS_SMI ...`), HOME, tap: `SCREENS_ENTERED_SMI`,
+  `PAGE_OPEN_FROM_TILE`; Back on the first level: `SCREENS_BACK_HOME`.
 
 ## Checked on P4521 (owner's Golf)
 

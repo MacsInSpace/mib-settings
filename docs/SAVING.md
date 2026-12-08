@@ -1,6 +1,9 @@
 # Saving from the page (phase 3): research
 
-Checked 2026-12-06 on the owner's P4521 HMI and the other projects' code. No code yet.
+Checked 2026-12-06 on the owner's P4521 HMI and the other projects' code. Built
+2026-12-08 (system/vw Saver.java + core/sh/mset.sh), host-tested with a real save; first
+car test next. PATH for the child includes /mnt/app/armle/* (awk and sed live there on
+P4521); /bin/sh exists on the MMX (a stock process runs as /bin/sh).
 
 ## Can the page run mset.sh?
 

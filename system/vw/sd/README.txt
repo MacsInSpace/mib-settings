@@ -38,6 +38,13 @@ SSH (still works)
   sh <card>/MibSettings/uninstall.sh     -> uninstall_result.txt
   sh <card>/MibSettings/status.sh        -> status.txt (includes /tmp/mib-settings-ui.log)
 
+What's new in this build
+  HOME tile "Add-on settings" (rocket). Tap it after opening App-Connect > Settings
+  once since the start (this build learns the way there on that first visit).
+  Saving: pick a choice and it is saved (mset.sh: check, backup, write, read back).
+  Grey choices are set on the app's card: change them there and install again.
+  Settings for other cars are hidden; groups are sub-menus; "Advanced" at the end.
+
 Back to stock
   Quickest: green menu > MibSettings > 4. Page off, then restart: the App-Connect
   settings screen stays factory. 5. Page on brings it back. Only a small OFF file

@@ -36,6 +36,7 @@ public final class MenuHook {
     static String offSwitch = "/tmp/mib-settings-ui-off";
     static String appsDir = null;
     private static final Hashtable PAGES = new Hashtable();
+    private static final Hashtable TILES = new Hashtable();
     private static boolean disabled;
 
     private MenuHook() {
@@ -74,7 +75,11 @@ public final class MenuHook {
                 return;
             }
             ViewModel view = handler.getView();
-            if (view == null || !VIEW_NAME.equals(view.get_name()) || PAGES.containsKey(handler)) {
+            if (view == null || PAGES.containsKey(handler) || TILES.containsKey(handler)) {
+                return;
+            }
+            boolean home = HomeTile.isHome(view);
+            if (!home && !VIEW_NAME.equals(view.get_name())) {
                 return;
             }
             if (new File(offSwitch).exists()) {
@@ -92,6 +97,18 @@ public final class MenuHook {
                 return;
             }
             long started = System.currentTimeMillis();
+            if (home) {
+                HomeTile tile = new HomeTile(view, new File(apps.getParentFile(), "tile.png").getPath());
+                tile.attach();
+                TILES.put(handler, tile);
+                UiLog.log("HOME_TILE_MS", String.valueOf(System.currentTimeMillis() - started));
+                return;
+            }
+            if (Saver.mset == null) {
+                // the setter the installer put beside the registrations; without it the page shows values only
+                Saver.mset = new File(apps.getParentFile(), "mset.sh").getPath();
+                UiLog.log(Saver.available() ? "SAVER" : "SAVER_MISSING values only:", Saver.mset);
+            }
             SettingsPage page = new SettingsPage(view, new Pages(apps));
             page.attach();
             PAGES.put(handler, page);
@@ -109,6 +126,10 @@ public final class MenuHook {
             SettingsPage page = (SettingsPage) PAGES.get(handler);
             if (page != null) {
                 page.activated();
+                Screens.remember(handler);
+                if (Screens.takeOpenRequest()) {
+                    page.openFromTile();
+                }
             }
         } catch (Throwable error) {
             UiLog.log("REFRESH_FAILED", error);
@@ -116,6 +137,16 @@ public final class MenuHook {
     }
 
     public static void detach(AbstractViewHandler handler) {
+        if (!TILES.isEmpty()) {
+            try {
+                HomeTile tile = (HomeTile) TILES.remove(handler);
+                if (tile != null) {
+                    tile.detach();
+                }
+            } catch (Throwable error) {
+                UiLog.log("HOME_TILE_DETACH_FAILED", error);
+            }
+        }
         if (PAGES.isEmpty()) {
             return;
         }
@@ -137,7 +168,7 @@ public final class MenuHook {
      */
     public static void failure(AbstractViewHandler handler, RuntimeException error) {
         try {
-            if (PAGES.isEmpty() || !PAGES.containsKey(handler)) {
+            if (!PAGES.containsKey(handler) && !TILES.containsKey(handler)) {
                 return;
             }
             turnOff();
@@ -170,8 +201,13 @@ public final class MenuHook {
         return (SettingsPage) PAGES.get(handler);
     }
 
+    static HomeTile tileOf(AbstractViewHandler handler) {
+        return (HomeTile) TILES.get(handler);
+    }
+
     static void resetForTest() {
         PAGES.clear();
+        TILES.clear();
         disabled = false;
     }
 }
