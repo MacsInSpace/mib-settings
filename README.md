@@ -32,11 +32,16 @@ converters give broken class files for this). Firmware files are never in this r
 ```sh
 sh tools/fetch_asm.sh                                   # ASM 9.7, hash-checked
 system/vw/build.sh <converted lsd.jar> build/vw         # patch, RefCheck, verify, host tests
-sh tools/package_vw.sh                                  # build/sd/MibSettings for the card
+sh tools/package_vw.sh                                  # build/sd/: copy its contents to the card root
 sh tests/test_mset.sh                                   # setter tests
 python3 tests/test_msd.py                               # definition checks
 python3 tools/msd.py apps/mib-cluster-map.msd build     # check a definition
 ```
+
+Install on the car without SSH: the card is a software update (same scheme as
+mib-cluster-map and the MIB2 Toolbox: `metainfo2.txt`, a final script that runs
+`install.sh`, `Swdlautorun.txt` to start it when the card goes in, UNINSTALL / CHECK
+marker files) and adds a green menu screen. Details in `system/vw/sd/README.txt`.
 
 The setter and installer tests also run under the unit's own shell (pdksh 5.2.14);
 see the comments at the top of `tests/*.sh`.
@@ -46,9 +51,10 @@ see the comments at the top of `tests/*.sh`.
 ```
 apps/        (1) one .msd per app
 core/sh/     mset.sh: the setter for the unit (check -> back up -> write -> read back)
-system/vw/   (2) VW page: src/, patcher/, buildtools/, test/, sd/ (installer)
+system/vw/   (2) VW page: src/, patcher/, buildtools/, test/, sd/ (installer, final/, GEM/)
 system/...   audi-evo/, audi-old/ (planned)
-tools/       msd.py, package_vw.sh, fetch_asm.sh
+tools/       msd.py, package_vw.sh, make_metainfo.py, fetch_asm.sh
+third_party/ asm (fetched), mib2-toolbox (signed metainfo2 header, MIT)
 tests/
 ```
 
@@ -59,4 +65,5 @@ GPL-3.0-or-later. The VW page, patcher, build tools and host tests are adapted f
 `buildtools`; commit in `system/vw/UPSTREAM.txt`), whose page technique comes from
 [omonob/MHI2-Carplay-Maps](https://github.com/omonob/MHI2-Carplay-Maps) `vc-menu`.
 Design ideas from tomasz-twardzicki, harman-f and kamgurgul (see FINDINGS.md).
-ASM is BSD-3 (fetched, not included).
+ASM is BSD-3 (fetched, not included). The software-update header is the
+[MIB2 Toolbox](https://github.com/jilleb/mib2-toolbox)'s (MIT), used the way mib-cluster-map does.

@@ -27,6 +27,10 @@ NEW=$LSD_DIR/lsd.sh.mset_new
 BACKUP=$LSD_DIR/lsd.sh.before_MibSettings
 APPS=$LSD_DIR/mibsettings/apps
 JAR=$HERE/MibSettings.jar
+# green menu screen: shipped with /fs/sda0 paths, installed pointing at this card
+ESD_SRC=$HERE/GEM/mib-settings.esd
+ENGDEFS=$APP/eso/hmi/engdefs
+ESD=$ENGDEFS/mib-settings.esd
 MARK='# mib-settings'
 LINE="if [ -f \"$JAR\" ]; then BOOTCLASSPATH=\"\$BOOTCLASSPATH -Xbootclasspath/p:$JAR\"; fi $MARK"
 WRITABLE=0
@@ -41,6 +45,8 @@ same_file()
          END { if (d || m != n) exit 1 }' "$1" "$2"
 }
 
+# the card is read-only when this runs from the green menu
+if [ -z "${MSET_TEST_APP:-}" ] && [ ! -w "$HERE" ]; then mount -uw "${HERE%/*}" 2>/dev/null; fi
 : > "$RESULT"
 say "mib-settings install (VW test build, read-only page)  $(date 2>/dev/null)"
 say "Card folder: $HERE"
@@ -119,9 +125,20 @@ for m in "$HERE"/apps/*.msd; do
     cp "$m" "$APPS/" || fail "could not copy $m"
     say "Registered: ${m##*/}"
 done
+if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then
+    sed "s|\"/fs/sda0/MibSettings/|\"$HERE/|g" "$ESD_SRC" > "$ESD.mset_new" || fail "could not write $ESD.mset_new"
+    if grep -q "\"$HERE/status.sh\"" "$ESD.mset_new"; then
+        mv -f "$ESD.mset_new" "$ESD" || fail "could not install the green menu screen"
+        say "Green menu: MibSettings screen installed (runs from $HERE)."
+    else
+        rm -f "$ESD.mset_new"
+        say "Green menu: screen not installed (path rewrite check failed)."
+    fi
+fi
 sync
 done_ro
 say ""
+say "MSET_INSTALL_OK"
 say "Done. Restart the unit (hold the power button ~10 s), then open"
 say "App-Connect > Settings > Add-on settings."
 say "To go back to stock: take this card out and restart, or run uninstall.sh."

@@ -7,6 +7,7 @@ case "$0" in
 esac
 HERE=$(cd "$HERE" && pwd)
 OUT="$HERE/status.txt"
+[ -w "$HERE" ] || mount -uw "${HERE%/*}" 2>/dev/null
 LSD_DIR=/mnt/app/eso/hmi/lsd
 {
     echo "mib-settings status  $(date 2>/dev/null)"
@@ -17,6 +18,8 @@ LSD_DIR=/mnt/app/eso/hmi/lsd
     ls -l "$HERE/MibSettings.jar" 2>&1
     echo "--- registered apps"
     ls -l "$LSD_DIR/mibsettings/apps" 2>&1
+    echo "--- green menu screen"
+    ls -l /mnt/app/eso/hmi/engdefs/mib-settings.esd 2>&1
     echo "--- off switch"
     ls -l /tmp/mib-settings-ui-off 2>&1
     echo "--- page log (/tmp/mib-settings-ui.log)"

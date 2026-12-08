@@ -21,12 +21,14 @@ same_file()
 
 setup()
 {
-    rm -rf "$T"; mkdir -p "$T/app/eso/hmi/lsd/jars" "$T/card/MibSettings/apps"
+    rm -rf "$T"; mkdir -p "$T/app/eso/hmi/lsd/jars" "$T/app/eso/hmi/engdefs" "$T/card/MibSettings/apps" "$T/card/MibSettings/GEM" "$T/card/MibSettings/final"
     cp /lsd/lsd.sh "$T/app/eso/hmi/lsd/lsd.sh"
     cp /lsd/lsd.sh "$T/orig.sh"
     cp "$SRC/system/vw/sd/"*.sh "$SRC/system/vw/sd/TRAINS" "$T/card/MibSettings/"
     echo "jar" > "$T/card/MibSettings/MibSettings.jar"
     cp "$SRC/apps/mib-cluster-map.msd" "$T/card/MibSettings/apps/"
+    cp "$SRC/system/vw/sd/GEM/mib-settings.esd" "$T/card/MibSettings/GEM/"
+    cp "$SRC/system/vw/sd/final/"*.sh "$T/card/MibSettings/final/"
     echo 'Current train = "MHI2_ER_VWG13_P4521"' > "$T/version.txt"
 }
 run() { MSET_TEST_APP="$T/app" MSET_TEST_VERSION="$T/version.txt" $SH "$T/card/MibSettings/$1" > "$T/out" 2>&1; }
@@ -83,6 +85,42 @@ setup; sed 's|^\$J9 |#J9 |' "$T/orig.sh" > "$L"; cp "$L" "$T/mod.sh"
 run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/mod.sh" && ok || bad "no launch line refused"
 setup; awk '/^\$J9 / && !d { print "BOOTCLASSPATH=\"$BOOTCLASSPATH -Xbootclasspath/p:$BASE_DIR/lsd/jars/pmcp-ui.jar\""; d = 1 } { print }' "$T/orig.sh" > "$L"; cp "$L" "$T/mod.sh"
 run install.sh; [ $? -ne 0 ] && same_file "$L" "$T/mod.sh" && grep -q pmcp-ui "$T/out" && ok || bad "other settings page refused"
+
+# software update route: final/update_run.sh <card> (what finalScript.sh runs on the MMX)
+E="$T/app/eso/hmi/engdefs/mib-settings.esd"
+R="$T/card/MibSettings/update_result.txt"
+swdl() { MSET_TEST_APP="$T/app" MSET_TEST_VERSION="$T/version.txt" $SH "$T/card/MibSettings/final/update_run.sh" "$T/card" HW medium > "$T/out" 2>&1; }
+setup; : > "$T/card/Swdlautorun.txt"
+swdl
+grep -q '^MSET_INSTALL_OK' "$R" && ok || { bad "swdl install"; cat "$R"; }
+grep -q 'Mode: install' "$R" && ok || bad "swdl mode install"
+[ "$(grep -c '# mib-settings' "$L")" = 1 ] && ok || bad "swdl: one line added"
+[ ! -f "$T/card/Swdlautorun.txt" ] && [ -f "$T/card/_Swdlautorun.txt" ] && ok || bad "autorun switched off"
+grep -q "\"$T/card/MibSettings/install.sh\"" "$E" && ! grep -q '/fs/sda0' "$E" && ok || bad "menu screen points at this card"
+grep -q -- '--- lsd.sh line' "$R" && ok || bad "status in the result"
+swdl
+[ -f "$T/card/MibSettings/update_result.1.txt" ] && ok || bad "earlier result kept, numbered"
+[ "$(grep -c '# mib-settings' "$L")" = 1 ] && ok || bad "second swdl: still one line"
+cp "$L" "$T/after1.sh"
+touch "$T/card/MibSettings/Check.TXT"
+swdl
+grep -q 'Mode: check' "$R" && ok || bad "CHECK marker"
+same_file "$L" "$T/after1.sh" && ok || bad "CHECK changes nothing"
+rm "$T/card/MibSettings/Check.TXT"
+cp "$SRC/LICENSE" "$T/card/MibSettings/UNINSTALL.txt.txt"
+swdl
+grep -q 'Mode: uninstall' "$R" && grep -q '^MSET_UNINSTALL_OK' "$R" && ok || { bad "swdl uninstall"; cat "$R"; }
+same_file "$L" "$T/orig.sh" && ok || bad "swdl uninstall gives back the original lsd.sh"
+[ ! -f "$E" ] && ok || bad "menu screen removed"
+swdl
+grep -q 'Mode: uninstall' "$R" && ok || bad "marker still in: uninstall again (harmless)"
+rm "$T/card/MibSettings/UNINSTALL.txt.txt"
+[ -f "$T/card/MibSettings/uninstall_result.txt" ] && ok || bad "uninstall left its result"
+swdl
+grep -q 'Mode: install' "$R" && grep -q '^MSET_INSTALL_OK' "$R" && ok || bad "uninstall_result.txt is not an UNINSTALL marker"
+setup; echo 'Current train = "MHI2_ER_VWG11_K3342"' > "$T/version.txt"
+swdl
+grep -q 'FAILED' "$R" && ! grep -q '^MSET_INSTALL_OK' "$R" && same_file "$L" "$T/orig.sh" && [ ! -f "$E" ] && ok || bad "swdl: other train refused, nothing written"
 
 rm -rf "$T"
 echo "vw sd: $PASS passed, $FAILS failed"

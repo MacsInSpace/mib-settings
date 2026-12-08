@@ -1,0 +1,32 @@
+###########################################################################################
+#
+# Green Engineering Menu screen: mib-settings (MIB Settings)
+# Main -> MibSettings. Each entry runs a script from the card and shows its output.
+#
+# The paths are for SD slot 1. install.sh rewrites them on the unit to the card it
+# ran from. Screen names are one word and unique across every menu file on the unit.
+#
+###########################################################################################
+screen MibSettings Main
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "MIB Settings: Add-on settings page"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Keep the card in. Restart the unit after 2 or 3."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/fs/sda0/MibSettings/status.sh"
+    label   "1. Status"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/MibSettings/install.sh"
+    label   "2. Install"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/MibSettings/uninstall.sh"
+    label   "3. Uninstall"

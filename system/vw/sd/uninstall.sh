@@ -24,6 +24,7 @@ say() { echo "$*"; echo "$*" >> "$RESULT"; }
 done_ro() { if [ "$WRITABLE" -eq 1 ]; then rm -f "$NEW"; app_ro; fi; }
 fail() { say "FAILED: $*"; done_ro; exit 1; }
 
+if [ -z "${MSET_TEST_APP:-}" ] && [ ! -w "$HERE" ]; then mount -uw "${HERE%/*}" 2>/dev/null; fi
 : > "$RESULT"
 say "mib-settings uninstall  $(date 2>/dev/null)"
 [ -r "$LSD" ] || fail "missing $LSD"
@@ -50,7 +51,11 @@ fi
 if [ -d "$LSD_DIR/mibsettings" ]; then
     rm -rf "$LSD_DIR/mibsettings" && say "Registrations removed."
 fi
+if [ -f "$APP/eso/hmi/engdefs/mib-settings.esd" ]; then
+    rm -f "$APP/eso/hmi/engdefs/mib-settings.esd" && say "Green menu screen removed (gone after the restart)."
+fi
 sync
 done_ro
+say "MSET_UNINSTALL_OK"
 say "Done. Restart the unit."
 exit 0
