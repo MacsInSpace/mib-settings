@@ -8,15 +8,16 @@ Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640):
 a tile on the menu grid opens a page with the registered apps and their settings, and
 saves changes. First car test 8 Dec 2026, second 20 Dec 2026 (Golf, P4521_2): the tile and
 its icon show. Since then the page has its own screen (nothing in App-Connect > Settings is
-used or changed) and the icon is drawn like the factory ones; car test pending.
+used or changed) and the icon is drawn like the factory ones; tested on the Golf (P4521) on 20 Dec 2026,
+saving included.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
 - [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the MHI2Q / A4 B9 front-end plan.
-- [docs/SAVING.md](docs/SAVING.md): how the page will save (phase 3 research).
-- [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
+- [docs/SAVING.md](docs/SAVING.md): how the page saves, and why that way.
+- [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW).
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
   traps learned on real cars (J9, converters, lsd.sh, the unit's shell, mounts, power).
 - [CONTRIBUTING.md](CONTRIBUTING.md): the rules for every pull request, and the checks for them.

@@ -52,7 +52,7 @@ same_file()
 # the card is read-only when this runs from the green menu
 if [ -z "${MSET_TEST_APP:-}" ] && [ ! -w "$HERE" ]; then mount -uw "${HERE%/*}" 2>/dev/null; fi
 : > "$RESULT"
-say "mib-settings install (VW test build, read-only page)  $(date 2>/dev/null)"
+say "mib-settings install (VW test build)  $(date 2>/dev/null)"
 say "Card folder: $HERE"
 
 # ---- checks (nothing written yet) ----

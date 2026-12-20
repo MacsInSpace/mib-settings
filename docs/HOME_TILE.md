@@ -1,7 +1,7 @@
 # HOME screen tile (VW)
 
 Status: the tile opens a screen of its own. Host-tested through the factory's real desktop
-classes; car test pending.
+classes; tested on the Golf (P4521) on 20 Dec 2026.
 
 Car tests so far (owner's Golf, P4521):
 - **8 Dec 2026:** the tile shows and a tap opens the page. Blank icon (`StaticImageUI` never
