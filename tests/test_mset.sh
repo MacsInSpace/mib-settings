@@ -113,6 +113,18 @@ awk '/^C GAL_SECONDARY_UI_THEME / { print "X GAL_SECONDARY_UI_THEME own-store" }
 OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
 [ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && [ ! -f "$C.mset-bak" ] && ok || bad "own-store key refused: $OUT"
 
+# a key the store doesn't have yet is added at the end; a store that can't be read is left alone
+setup
+grep -v '^GAL_SECONDARY_UI_THEME=' "$C" > "$T/c" && cp "$T/c" "$C"
+M set test-app GAL_SECONDARY_UI_THEME 2 > /dev/null
+grep -v '^GAL_SECONDARY_UI_THEME=2$' "$C" > "$T/rest"; same_file "$T/rest" "$T/c" && grep -q '^GAL_SECONDARY_UI_THEME=2$' "$C" && ok || bad "missing key added, the rest kept"
+setup
+cp "$T/c" "$C" 2>/dev/null || { grep -v '^GAL_SECONDARY_UI_THEME=' "$C" > "$T/c"; cp "$T/c" "$C"; }
+sed 's|cat "$STORE" >|false >|' "$T/root/mset.sh" > "$T/m" && cp "$T/m" "$T/root/mset.sh"
+grep -q 'false > "$NEW"' "$T/root/mset.sh" && ok || bad "the failing read is in place"
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
+[ $RC -ne 0 ] && same_file "$C" "$T/c" && [ ! -f "$C.mset-new" ] && ok || bad "failed read must fail the save and change nothing: $RC $OUT"
+
 rm -rf "$T"
 echo "mset: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

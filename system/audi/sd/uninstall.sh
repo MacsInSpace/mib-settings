@@ -22,9 +22,9 @@ rm -f "$LSD_DIR/jars/MibSettings.jar" "$LSD_DIR/jars/MibSettings.mset_new"
 sync
 if [ -f "$LSD_DIR/jars/MibSettings.jar" ]; then say "FAILED: the jar is still there."; app_ro; exit 1; fi
 say "Jar: gone from $LSD_DIR/jars."
-if [ -d "$LSD_DIR/mibsettings" ]; then rm -rf "$LSD_DIR/mibsettings" && say "Registrations removed."; fi
+if [ -d "$LSD_DIR/mibsettings" ]; then if rm -rf "$LSD_DIR/mibsettings"; then say "Registrations removed."; fi; fi
 if [ -f "$APP/eso/hmi/engdefs/mib-settings.esd" ]; then
-    rm -f "$APP/eso/hmi/engdefs/mib-settings.esd" && say "Green menu screen removed (gone after the restart)."
+    if rm -f "$APP/eso/hmi/engdefs/mib-settings.esd"; then say "Green menu screen removed (gone after the restart)."; fi
 fi
 sync
 app_ro

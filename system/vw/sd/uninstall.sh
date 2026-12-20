@@ -1,7 +1,8 @@
 #!/bin/sh
 # mib-settings VW test build: take the settings page out again.
 # Removes exactly the "# mib-settings" line from lsd.sh, then the jar and the registrations.
-# The lsd.sh backup (lsd.sh.before_MibSettings) is kept.
+# The lsd.sh backup (lsd.sh.before_MibSettings) goes too once lsd.sh is exactly that file again;
+# it is kept when another mod has changed lsd.sh since.
 PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 case "$0" in
@@ -20,6 +21,12 @@ NEW=$LSD_DIR/lsd.sh.mset_new
 SAVED=$LSD_DIR/lsd.sh.mset_old
 MARK='# mib-settings'
 WRITABLE=0
+same_file()
+{
+    awk 'NR == FNR { a[FNR] = $0; n = FNR; next }
+         { if (a[FNR] != $0) d = 1; m = FNR }
+         END { if (d || m != n) exit 1 }' "$1" "$2"
+}
 say() { echo "$*"; echo "$*" >> "$RESULT"; }
 done_ro() { if [ "$WRITABLE" -eq 1 ]; then rm -f "$NEW"; app_ro; fi; }
 fail() { say "FAILED: $*"; done_ro; exit 1; }
@@ -51,13 +58,22 @@ fi
 # the jar only after the line is gone (lsd.sh never points at a missing file, and if it
 # did, its if-test skips it)
 if [ -f "$LSD_DIR/jars/MibSettings.jar" ]; then
-    rm -f "$LSD_DIR/jars/MibSettings.jar" && say "Jar removed from $LSD_DIR/jars."
+    if rm -f "$LSD_DIR/jars/MibSettings.jar"; then say "Jar removed from $LSD_DIR/jars."; fi
 fi
 if [ -d "$LSD_DIR/mibsettings" ]; then
-    rm -rf "$LSD_DIR/mibsettings" && say "Registrations removed."
+    if rm -rf "$LSD_DIR/mibsettings"; then say "Registrations removed."; fi
 fi
 if [ -f "$APP/eso/hmi/engdefs/mib-settings.esd" ]; then
-    rm -f "$APP/eso/hmi/engdefs/mib-settings.esd" && say "Green menu screen removed (gone after the restart)."
+    if rm -f "$APP/eso/hmi/engdefs/mib-settings.esd"; then say "Green menu screen removed (gone after the restart)."; fi
+fi
+BACKUP=$LSD_DIR/lsd.sh.before_MibSettings
+if [ -f "$BACKUP" ]; then
+    if same_file "$BACKUP" "$LSD"; then
+        rm -f "$BACKUP" "$SAVED"
+        say "lsd.sh is the file from before the install again; its backup copies are removed."
+    else
+        say "lsd.sh was changed by something else since; backup kept: $BACKUP"
+    fi
 fi
 sync
 done_ro

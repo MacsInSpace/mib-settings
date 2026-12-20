@@ -89,7 +89,7 @@ check_value()
         case "$T" in
             C)
                 for V in $REST; do
-                    [ "$V" = "$2" ] && return 0
+                    if [ "$V" = "$2" ]; then return 0; fi
                 done
                 fail "$1: '$2' is not one of: $REST"
                 ;;
@@ -179,7 +179,8 @@ cmd_set()
     if [ "$N" -eq 1 ]; then
         sed "s|^$KEY=.*|$KEY=$VAL|" "$STORE" > "$NEW" || { rm -f "$NEW"; fail "write failed"; }
     else
-        { cat "$STORE" && echo "$KEY=$VAL"; } > "$NEW" || { rm -f "$NEW"; fail "write failed"; }
+        cat "$STORE" > "$NEW" || { rm -f "$NEW"; fail "write failed"; }
+        echo "$KEY=$VAL" >> "$NEW" || { rm -f "$NEW"; fail "write failed"; }
     fi
     L1=$(wc -l < "$STORE") L2=$(wc -l < "$NEW")
     if [ "$N" -eq 1 ] && [ "$L1" -ne "$L2" ]; then
