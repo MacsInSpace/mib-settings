@@ -1,11 +1,12 @@
 # mib-settings definition for mib-cluster-map
 #
-# Writable here = exactly what mib-cluster-map's own green menu switches on the unit
-# (scripts/menu_switch.sh in that repo): one line in the installed settings file, same
-# values, same timing. The page also writes the owner's saved lines
-# (gal_dualscreen.owner.conf) so the next cluster-map install keeps the choice.
-# Everything else is read by cluster-map's installer from the card: shown here with
-# "apply install", read-only ("change it on the card and install again").
+# Writable here = every setting the running software reads again from the installed
+# settings file, at the next phone connection (player), the next start (hook) or at once.
+# The page also writes the owner's saved lines (gal_dualscreen.owner.conf) so the next
+# cluster-map install keeps the choice.
+# "apply install" = needs the installer: it adds or removes a jar or preload (CarPlay map,
+# route map, turn arrows), works out other lines (full frame), is fixed in the start-up
+# (full trace), or must change in hook and player together (frame acks). Shown read-only.
 #
 # The installer resolves every "auto" line to a real value in the installed file, so
 # on the unit these are plain choices.
@@ -43,7 +44,7 @@ switch CLUSTERMAP_SPLASH
     on       1
     off      0
     default  1
-    apply    install
+    apply    connect
 
 switch CLUSTERMAP_CARPLAY
     label    "CarPlay map"
@@ -87,7 +88,7 @@ choice GAL_PLAYER_PRIORITY_CAP
     values   0 12
     names    "Off" "12"
     default  0
-    apply    install
+    apply    connect
     level    advanced
 
 group "Android Auto extras"
@@ -261,7 +262,7 @@ slider GAL_HOOK_LOG_MAX_MB
     label    "Log size (MB)"
     limits   1 10 1
     default  1
-    apply    install
+    apply    reboot
     level    advanced
 
 switch GAL_DUALSCREEN_DEBUG

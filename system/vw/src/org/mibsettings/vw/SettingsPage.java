@@ -6,7 +6,7 @@
  * path (MU1161 HIGH_GP_VW_Skin_A), rows come from Setting objects, one note line under the rows instead of the
  * confirmation popup, a guarded detach that restores each part separately, and no font, profile or language tables.
  *
- * mib-settings changes: rows come from Pages (registered .msd apps, links to an app), shown in one scrolling native
+ * mib-settings changes: the page has a screen of its own (OwnView) instead of an entry in App-Connect > Settings, rows come from Pages (registered .msd apps, links to an app), shown in one scrolling native
  * list (a clone of the factory drop-down list, like the choices), Back goes up one level before it closes the page,
  * unused rows are hidden, widget names MSET_*.
  */
@@ -20,8 +20,6 @@ import de.vw.mib.widgets.controller.DefaultPushButtonController;
 import de.vw.mib.widgets.controller.DefaultPushUpController;
 import de.vw.mib.widgets.controller.DefaultWidgetListController;
 import de.vw.mib.widgets.event.OutEventListener;
-import de.vw.mib.widgets.interfaces.WidgetCloneFactory;
-import de.vw.mib.widgets.interfaces.WidgetCloneable;
 import de.vw.mib.widgets.models.AbstractButtonModel;
 import de.vw.mib.widgets.models.AbstractTextModel;
 import de.vw.mib.widgets.models.ButtonModel;
@@ -37,29 +35,25 @@ import de.vw.mib.widgets.models.ViewModel;
 import de.vw.mib.widgets.models.WidgetListModel;
 import de.vw.mib.widgets.models.WidgetModel;
 import de.vw.mib.widgets.ui.ContainerUI;
-import java.util.Hashtable;
 import java.util.Vector;
 
 /**
- * A native-looking settings page laid over the factory App-Connect setup view (SMI_SETUP_MAIN). Nothing new is loaded
- * from the skin: every widget is a clone of a factory widget of the same view (found by its targetId), with our own
- * controllers and listeners. The factory widgets themselves are never changed, except two lists of children (the
- * setup list gets one more entry, the view gets the page and the popup) and the setup list's clone factory; detach puts
- * back exactly the original arrays and factory.
+ * A native-looking settings page that covers our own copy of the factory setup screen (OwnView, view SMI_SETUP_MAIN).
+ * Nothing new is loaded from the skin: every widget is a clone of a widget of that view (found by its targetId), with
+ * our own controllers and listeners. The view gets two more children, the page and the choice popup; detach puts the
+ * original array back.
  *
  * Every lookup happens before the first change. A missing donor, an unexpected type or another canvas size throws in
- * the constructor and the view stays factory (MenuHook logs it).
+ * the constructor (MenuHook logs it).
  */
 final class SettingsPage {
     // targetIds of the donors in Resources/skin1/viewhandler.zip:Ssm_5458.jxe (each present once, MU1161 and MU1367)
-    static final int ID_SETUP_LIST = 47234883;     // WidgetList with the App-Connect setup entries
     static final int ID_GREY_BAR = 56030257;       // the visible grey bar image of a row (row width and height)
     static final int ID_SELECTOR = 40267630;       // DropDownButton "connection type" (row look, popup, touch layer)
-    static final int ID_PLAIN_ENTRY = 4894361;     // button of the SelectDevice entry (our entry in the setup list)
+    static final int ID_PLAIN_ENTRY = 4894361;     // button of the SelectDevice entry (its label is our note line)
     static final int ID_BACKGROUND = 69892873;     // view background image
     static final int ID_HEADLINE = 19482720;       // headline with title and back button
     static final int ID_FRAME = 96892073;          // line under the headline
-    static final String ENTRY_TEXT = Pages.TITLE;
     static final int MAX_CHOICES = 6;
     static final int VIEW_WIDTH = 1280;
     static final int VIEW_HEIGHT = 640;
@@ -75,26 +69,16 @@ final class SettingsPage {
     static final int ACTION_ROW = 100;      // 100 .. 100+MAX_ROWS-1
     static final int ACTION_CHOICE = 10;    // 10 .. 10+MAX_CHOICES-1
     static final int ACTION_DISMISS = 20;
-    static final int ACTION_OPEN = 60;
     static final int ACTION_BACK = 61;
     static final int ACTION_PAGE_TOUCH = 90;
 
     private Setting[] settings = new Setting[0];
     private final Pages pages;
     private final ViewModel view;
-    private final WidgetModel stockList;
-    private final WidgetModel stockReference;
-    private final WidgetModel[] originalStockChildren;
+    /** The factory row's size, read once: scripts of the copied view must not change our rows later. */
+    private final int rowWidth;
+    private final int rowHeight;
     private final WidgetModel[] originalViewChildren;
-    private final WidgetCloneFactory originalCloneFactory;
-    private final int stockHeight;
-
-    /** Host test only (TestUi): makes our entry clone fail. */
-    static boolean failCloneForTest;
-    private final ListItemModel entryItem;
-    private final WidgetModel entryDonor;
-    private final TextAreaModel entryLabel;
-    private final Vector entryClones = new Vector();
     private final Container page;
     private final Container panel;
     private final TextAreaModel pageTitle;
@@ -113,13 +97,10 @@ final class SettingsPage {
     private final TextAreaModel[] optionLabels = new TextAreaModel[MAX_CHOICES];
 
     private final Vector listeners = new Vector();
-    private final Hashtable cloneListeners = new Hashtable();
     private final Cloner cloner = new Cloner(1049000000);
     private int activeRow = -1;
     private String noteText = "";
     private boolean attached;
-    /** Back to HOME is on its way; the page is still up. */
-    private boolean leaving;
 
     SettingsPage(ViewModel target, Pages source) throws Exception {
         view = target;
@@ -133,26 +114,25 @@ final class SettingsPage {
         }
 
         // ---- every factory lookup first, nothing changed yet ----
-        stockList = required(view, ID_SETUP_LIST);
-        if (!(stockList instanceof WidgetListModel) || !(stockList instanceof TemplateListModel)) {
-            throw new IllegalStateException("Setup list type");
+        WidgetModel greyBar = required(view, ID_GREY_BAR);
+        rowWidth = greyBar.get_width();
+        rowHeight = greyBar.get_height();
+        if (PANEL_X + rowWidth > VIEW_WIDTH || rowWidth < 600 || rowHeight < 64 || rowHeight > 100) {
+            throw new IllegalStateException(new StringBuffer("OEM grey-bar bounds ").append(rowWidth).append('x')
+                    .append(rowHeight).toString());
         }
-        stockReference = required(view, ID_GREY_BAR);
-        originalStockChildren = ((ContainerModel) stockList).getChildren();
         originalViewChildren = view.getChildren();
-        if (originalStockChildren == null || originalViewChildren == null) {
+        if (originalViewChildren == null) {
             throw new IllegalStateException("Factory children missing");
         }
-        originalCloneFactory = ((TemplateListModel) stockList).getWidgetCloneFactory();
-        if (originalCloneFactory == null) {
-            throw new IllegalStateException("Native list clone factory missing");
-        }
-        stockHeight = stockList.get_height();
         WidgetModel rowDonor = required(view, ID_SELECTOR);
         if (!(rowDonor instanceof DropDownButtonModel) || !(rowDonor instanceof ButtonModel)) {
             throw new IllegalStateException("Selector type");
         }
-        WidgetModel plainDonor = required(view, ID_PLAIN_ENTRY);
+        WidgetModel noteDonor = find(required(view, ID_PLAIN_ENTRY), "TextLabel");
+        if (!(noteDonor instanceof TextAreaModel)) {
+            throw new IllegalStateException("Native entry label missing");
+        }
         DropDownModel dropDownDonor = ((DropDownButtonModel) rowDonor).get_dropDownRef();
         if (dropDownDonor == null || dropDownDonor.get_dropDownListRef() == null) {
             throw new IllegalStateException("OEM DropDown template missing");
@@ -168,10 +148,6 @@ final class SettingsPage {
         if (itemDonor == null || findButton(itemDonor) == null || find(findButton(itemDonor), "RowLabel") == null) {
             throw new IllegalStateException("OEM list item template missing");
         }
-        entryDonor = ancestorListItem(plainDonor);
-        if (!(entryDonor instanceof WidgetCloneable)) {
-            throw new IllegalStateException("Native entry type");
-        }
         WidgetModel backgroundDonor = required(view, ID_BACKGROUND);
         WidgetModel headlineDonor = required(view, ID_HEADLINE);
         WidgetModel frameDonor = required(view, ID_FRAME);
@@ -181,20 +157,6 @@ final class SettingsPage {
         }
 
         // ---- clones (still detached from the factory tree) ----
-        // One real native list entry appended to the setup list. The factory entries are not renamed, hidden or resized.
-        entryItem = (ListItemModel) cloneTree(entryDonor);
-        ButtonModel entryButton = findButton(entryItem);
-        entryLabel = (TextAreaModel) find(entryButton, "TextLabel");
-        if (entryLabel == null) {
-            throw new IllegalStateException("Native entry label missing");
-        }
-        prepareStaticItem(entryItem, entryButton);
-        geometry(entryItem, 30, 0, 1139, 94);
-        geometry(entryButton, 0, 0, 1139, 94);
-        geometry(entryLabel, 30, 23, 1024, 47);
-        resizeBackground(entryButton);
-        push(entryButton, ACTION_OPEN);
-
         page = container("MSET_SETTINGS_PAGE", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         WidgetModel background = cloneTree(backgroundDonor);
         geometry(background, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
@@ -233,7 +195,7 @@ final class SettingsPage {
             ((DropDownButtonModel) rows[i]).set_dropDownRef(null);
             ((DropDownButtonModel) rows[i]).set_inactiveAreaRef(null);
             ((DropDownButtonModel) rows[i]).set_openDropDown(false);
-            geometry(rows[i], 0, 0, 1139, stockReference.get_height());
+            geometry(rows[i], 0, 0, 1139, rowHeight);
             push(rows[i], ACTION_ROW + i);
             // each row is a native list item (a clone of the drop-down's item) holding the selector-look button
             rowItems[i] = (ListItemModel) cloneTree(itemDonor);
@@ -242,11 +204,10 @@ final class SettingsPage {
             geometry(rowItems[i], 0, i * ROW_PITCH, 1139, ROW_PITCH);
         }
         rowList.setChildren(rowItems);
-        note = (TextAreaModel) cloneTree(entryLabel);
+        note = (TextAreaModel) cloneTree(noteDonor);
         normalizeText(note, 100, true);
         panel.setChildren(new WidgetModel[] {rowList, note});
         page.setChildren(new WidgetModel[] {background, pageTouch, frame, (WidgetModel) headline, panel});
-        page.set_visible(false);
 
         popup = container("MSET_CHOICE_POPUP", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         InactiveAreaModel dismiss = (InactiveAreaModel) cloneTree(touchDonor);
@@ -289,6 +250,8 @@ final class SettingsPage {
         popupBackground.setChildren(new WidgetModel[] {choiceList});
         popup.setChildren(new WidgetModel[] {dismiss, popupBackground});
         popup.set_visible(false);
+        pages.reload();
+        noteText = pages.hint();
         fill();
     }
 
@@ -347,27 +310,22 @@ final class SettingsPage {
     }
 
     /**
-     * The only changes to the factory tree, done last. Called from MenuHook at the start of AbstractViewHandler.init(),
-     * before the factory View.init(): its initialization then builds list caches and touch delegation for our widgets
-     * too, once, like for its own. If one of the three changes fails, the ones already done are undone.
+     * Called from MenuHook at the start of AbstractViewHandler.init(), before the factory View.init(): its
+     * initialization then builds list caches and touch delegation for our widgets too. The page is up from here on:
+     * nothing of the copied screen is ever seen.
      */
     void attach() {
         Saver.listener = saveResult;
         try {
-            ((TemplateListModel) stockList).setWidgetCloneFactory(new EntryCloneFactory());
-            ((ContainerModel) stockList).setChildren(append(originalStockChildren, entryItem));
             view.setChildren(append(append(originalViewChildren, page), popup));
             attached = true;
         } catch (Throwable error) {
-            // also a LinkageError: never leave our clone factory or entry in a list that is not in MenuHook's table
             detach();
             throw new IllegalStateException(new StringBuffer("attach rolled back: ").append(error).toString());
         }
-        UiLog.log(new StringBuffer("PAGE_ATTACHED rows=").append(MAX_ROWS)
-                .append(" entries=").append(originalStockChildren.length).append("+1").toString());
+        UiLog.log(new StringBuffer("PAGE_ATTACHED rows=").append(settings.length).toString());
     }
 
-    /** Puts back the factory arrays and clone factory; each step on its own, so one failure does not skip the rest. */
     void detach() {
         int failures = 0;
         for (int i = 0; i < listeners.size(); i++) {
@@ -375,28 +333,12 @@ final class SettingsPage {
                 failures++;
             }
         }
+        listeners.removeAllElements();
         try {
             view.setChildren(originalViewChildren);
         } catch (Throwable error) {
             failures++;
             UiLog.log("DETACH_VIEW_FAILED", error);
-        }
-        try {
-            ((ContainerModel) stockList).setChildren(originalStockChildren);
-        } catch (Throwable error) {
-            failures++;
-            UiLog.log("DETACH_LIST_FAILED", error);
-        }
-        try {
-            ((TemplateListModel) stockList).setWidgetCloneFactory(originalCloneFactory);
-        } catch (Throwable error) {
-            failures++;
-            UiLog.log("DETACH_FACTORY_FAILED", error);
-        }
-        try {
-            stockList.set_height(stockHeight);
-        } catch (Throwable error) {
-            failures++;
         }
         attached = false;
         if (Saver.listener == saveResult) {
@@ -415,20 +357,15 @@ final class SettingsPage {
         }
     }
 
-    /** AbstractViewHandler.activate() finished: the view is shown again, start from the factory list. */
+    /** AbstractViewHandler.activate() finished: shown, or shown again after something covered it. Same level. */
     void activated() throws Exception {
         if (!attached) {
             return;
         }
         closePopup();
-        leaving = false;
-        if (!Screens.openPending()) {
-            page.set_visible(false);
-        }
-        stockList.set_height(stockHeight);
         fill();
-        ((WidgetListModel) stockList).validateList();
-        entryItem.repaint();
+        page.repaint();
+        UiLog.log("PAGE_SHOWN");
     }
 
     int listenerCount() {
@@ -455,31 +392,14 @@ final class SettingsPage {
         return values[row].get_text();
     }
 
-    ListItemModel entry() {
-        return entryItem;
-    }
-
     /** Texts and the geometry the factory layout may have changed during init/activate. */
     private void fill() {
         settings = pages.rows();
-        entryLabel.set_text(ENTRY_TEXT);
-        entryLabel.set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
-        entryLabel.invalidate();
         pageTitle.set_text(pages.title());
         pageTitle.set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
         pageTitle.invalidate();
-        for (int i = 0; i < entryClones.size(); i++) {
-            TextAreaModel label = (TextAreaModel) find((WidgetModel) entryClones.elementAt(i), "TextLabel");
-            if (label != null) {
-                label.set_text(ENTRY_TEXT);
-                label.invalidate();
-            }
-        }
-        int width = stockReference.get_width();
-        int height = stockReference.get_height();
-        if (PANEL_X + width > VIEW_WIDTH || width < 600 || height < 64 || height > 100) {
-            throw new IllegalStateException("OEM grey-bar bounds invalid");
-        }
+        int width = rowWidth;
+        int height = rowHeight;
         geometry(panel, PANEL_X, PANEL_Y, width, PANEL_HEIGHT);
         int shown = Math.min(settings.length, VISIBLE_ROWS);
         int listHeight = Math.max(shown, 1) * ROW_PITCH + (height - ROW_PITCH);
@@ -510,6 +430,9 @@ final class SettingsPage {
             values[i].set_text(used ? valueText(settings[i]) : "");
             names[i].set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
             values[i].set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
+            int alpha = used && settings[i].readOnlyReason() != null ? 110 : 255;
+            names[i].set_alpha(alpha);
+            values[i].set_alpha(alpha);
             names[i].invalidate();
             values[i].invalidate();
             rows[i].repaint();
@@ -651,17 +574,7 @@ final class SettingsPage {
     /** Every touch of our widgets ends here, on the HMI thread. Nothing thrown leaves it. */
     void action(int action) {
         try {
-            if (action == ACTION_OPEN) {
-                leaving = false;
-                noteText = "";
-                pages.reload();
-                fill();
-                setNote(openHint());
-                page.set_visible(true);
-                toTop();
-                page.repaint();
-                UiLog.log("PAGE_OPEN");
-            } else if (action == ACTION_BACK) {
+            if (action == ACTION_BACK) {
                 closePopup();
                 if (pages.back()) {
                     noteText = "";
@@ -672,12 +585,7 @@ final class SettingsPage {
                     UiLog.log("PAGE_UP");
                 } else {
                     UiLog.log("PAGE_CLOSE");
-                    // opened from the HOME tile: back to HOME, not to the App-Connect settings list. The page then
-                    // stays up until the switch is done (Screens hides it then).
-                    leaving = true;
-                    if (!Screens.backToHome()) {
-                        hide();
-                    }
+                    Screens.backToHome();
                 }
             } else if (action == ACTION_DISMISS) {
                 closePopup();
@@ -690,6 +598,10 @@ final class SettingsPage {
                     setNote(openHint());
                     toTop();
                     page.repaint();
+                } else if (row.readOnlyReason() != null) {
+                    // no list of choices that can't be picked: say why
+                    setNote(row.readOnlyReason());
+                    UiLog.log("ROW_READ_ONLY", row.label());
                 } else {
                     fill();
                     openChoices(action - ACTION_ROW);
@@ -743,50 +655,6 @@ final class SettingsPage {
         }
     };
 
-    // ---- the setup list clones its entries (scrolling): ours is cloned here, the factory ones by the factory ----
-
-    private final class EntryCloneFactory implements WidgetCloneFactory {
-        public WidgetCloneable createWidgetCloneable(WidgetCloneable source) {
-            if (source != entryItem) {
-                return originalCloneFactory.createWidgetCloneable(source);
-            }
-            try {
-                if (failCloneForTest) {
-                    throw new LinkageError("host test");
-                }
-                ListItemModel item = (ListItemModel) cloneTree(entryItem);
-                ButtonModel button = findButton(item);
-                prepareStaticItem(item, button);
-                cloneListeners.put(item, push(button, ACTION_OPEN));
-                entryClones.addElement(item);
-                return (WidgetCloneable) item;
-            } catch (Throwable error) {
-                // called by the factory list on the HMI thread (View.init, scrolling): never throw from here. Fallback:
-                // a factory clone of the factory entry our entry was copied from (valid clone data, destroyed by the
-                // factory); that row is a duplicate of a factory entry, and the page is off from the next start.
-                UiLog.log("ENTRY_CLONE_FAILED factory entry instead, page off from the next start:", error);
-                MenuHook.turnOff();
-                return originalCloneFactory.createWidgetCloneable((WidgetCloneable) entryDonor);
-            }
-        }
-
-        public void destroyWidgetCloneable(WidgetCloneable clone) {
-            if (entryClones.removeElement(clone)) {
-                try {
-                    Object listener = cloneListeners.remove(clone);
-                    if (listener != null) {
-                        removeListener(listener);
-                        listeners.removeElement(listener);
-                    }
-                } catch (Throwable error) {
-                    UiLog.log("ENTRY_CLONE_DESTROY_FAILED", error);
-                }
-                return;
-            }
-            originalCloneFactory.destroyWidgetCloneable(clone);
-        }
-    }
-
     private final class Action implements OutEventListener {
         final de.vw.mib.widgets.controller.WidgetController controller;
         final int code;
@@ -838,36 +706,6 @@ final class SettingsPage {
         return listen(button, controller, code);
     }
 
-    private static void prepareStaticItem(ListItemModel item, ButtonModel button) {
-        item.setListItemControl(null);
-        item.set_dynamicIndex(-1);
-        item.set_existenceFlags(null);
-        // The SelectDevice donor depends on a connected phone; our entry is always there and always works.
-        item.set_visible(true);
-        button.set_visible(true);
-        item.set_enabled(true);
-        button.set_enabled(true);
-        button.set_interactive(true);
-        item.set_availableInVariant(true);
-        button.set_availableInVariant(true);
-        item.set_subItemRefs(null);
-        item.set_dummyContentRef(null);
-        item.set_effectWidgetRefs(null);
-        item.set_dynamicResizeWidgetRef(null);
-        item.set_dynamicResizeDirection(ListItemModel.DYNAMICRESIZEDIRECTION_NONE);
-        item.set_numberContainerRef(null);
-        item.set_numberTextRef(null);
-        item.set_activatedIndex(-1);
-        item.set_selectable(true);
-        item.set_draggable(false);
-        item.set_lockable(false);
-        item.set_selectedButtonRefs(new AbstractButtonModel[] {button});
-        item.set_activatedButtonRefs(new AbstractButtonModel[0]);
-        DefaultListItemController controller = new DefaultListItemController();
-        item.setController(controller);
-        controller.setWidget(item);
-    }
-
     private Container container(String name, int x, int y, int w, int h) {
         Container result = new Container();
         ContainerUI ui = new ContainerUI();
@@ -915,15 +753,6 @@ final class SettingsPage {
         return result;
     }
 
-    private static ListItemModel ancestorListItem(WidgetModel widget) {
-        for (int i = 0; i < 12 && widget != null; i++, widget = widget.getParent()) {
-            if (widget instanceof ListItemModel) {
-                return (ListItemModel) widget;
-            }
-        }
-        throw new IllegalStateException("Native list-item ancestor missing");
-    }
-
     private static WidgetModel required(WidgetModel root, int id) {
         WidgetModel result = findId(root, id);
         if (result == null) {
@@ -966,35 +795,6 @@ final class SettingsPage {
 
     static ButtonModel findButtonOf(WidgetModel root) {
         return findButton(root);
-    }
-
-    /** HOME tile: shown before the screen switch starts, so the App-Connect list under it is never seen. */
-    void showEarly() {
-        leaving = false;
-        page.set_visible(true);
-        UiLog.log("PAGE_EARLY");
-    }
-
-    /** The switch back to HOME is over: the page must not be up the next time App-Connect settings is shown. */
-    void hideIfLeaving() {
-        if (attached && leaving) {
-            leaving = false;
-            page.set_visible(false);
-        }
-    }
-
-    /** The switch from the tile failed: undo showEarly. */
-    void hide() {
-        leaving = false;
-        if (attached) {
-            page.set_visible(false);
-        }
-    }
-
-    /** Opened from the HOME tile (MenuHook.refresh after the switch): straight to the page. */
-    void openFromTile() {
-        action(ACTION_OPEN);
-        UiLog.log("PAGE_OPEN_FROM_TILE");
     }
 
     private static ButtonModel findButton(WidgetModel root) {

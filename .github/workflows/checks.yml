@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Rules (CONTRIBUTING.md)
+        run: sh tests/test_rules.sh
       - name: Settings definitions
         run: python3 tests/test_msd.py
       - name: Setter (mset.sh)

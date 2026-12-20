@@ -43,7 +43,7 @@ app_ro
 if [ "$WANT" = off ] && [ ! -f "$OFF" ]; then say "FAILED: OFF file not there after writing."; exit 1; fi
 if [ "$WANT" = on ] && [ -f "$OFF" ]; then say "FAILED: OFF file still there."; exit 1; fi
 if [ "$WANT" = off ]; then
-    say "Page OFF: the App-Connect settings screen stays factory."
+    say "Page OFF: no Add-on settings tile from the next start."
 else
     say "Page ON."
 fi

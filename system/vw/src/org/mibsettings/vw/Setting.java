@@ -42,4 +42,9 @@ abstract class Setting {
         int current = current();
         return current < 0 || current >= count() ? invalidText() : choice(current);
     }
+
+    /** Why this row can't be changed from the page at all; null when it can. Its value is drawn dimmed. */
+    String readOnlyReason() {
+        return null;
+    }
 }

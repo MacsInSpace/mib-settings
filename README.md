@@ -4,9 +4,11 @@ A shared settings app for MIB2 High head units (MHI2: VW, Skoda, SEAT, Audi).
 Mods register their options with one small text file; owners get one place on the
 unit to see and change them, as a native page in the factory menus.
 
-Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640), read-only:
-App-Connect > Settings > "Add-on settings" shows the registered apps and their
-current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the read-only page opens in App-Connect > Settings and shows the cluster map's settings. Since then: one scrolling list instead of 4-row parts, and a green menu Page off / Page on switch; saving; and a HOME tile, which opened the page in its first car test. Its blank icon and a flash of the App-Connect list are fixed, retest pending.
+Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640):
+a tile on the menu grid opens a page with the registered apps and their settings, and
+saves changes. First car test 8 Dec 2026, second 20 Dec 2026 (Golf, P4521_2): the tile and
+its icon show. Since then the page has its own screen (nothing in App-Connect > Settings is
+used or changed) and the icon is drawn like the factory ones; car test pending.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
@@ -17,6 +19,7 @@ current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
   traps learned on real cars (J9, converters, lsd.sh, the unit's shell, mounts, power).
+- [CONTRIBUTING.md](CONTRIBUTING.md): the rules for every pull request, and the checks for them.
 - [CONTRACT.md](CONTRACT.md): **for mod authors**: how mods share the settings page hook and
   the cockpit window (draft).
 - [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md): **for app authors**: register your settings.
@@ -32,9 +35,9 @@ placeholder icon.
 
 **VW / Skoda / SEAT (1280x640)**
 
-| HOME tile (next step) | App-Connect > Settings | Registered apps |
-|---|---|---|
-| ![HOME tile](docs/img/1-home-tile.png) | ![App-Connect settings](docs/img/2-app-connect-settings.png) | ![App list](docs/img/3-app-list.png) |
+| Tile | Registered apps |
+|---|---|
+| ![HOME tile](docs/img/1-home-tile.png) | ![App list](docs/img/3-app-list.png) |
 
 | An app's page | A choice (read-only in the first build) |
 |---|---|

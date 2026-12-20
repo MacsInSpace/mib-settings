@@ -12,7 +12,7 @@ Part 2 is in mib-cluster-map since v1.2.18.
 
 ## 1. The settings page hook (VW, Skoda, SEAT)
 
-A page in App-Connect > Settings needs a patched copy of the factory class
+A settings page in the VW menus needs a patched copy of the factory class
 `de.vw.mib.view.internal.AbstractViewHandler`. Only one copy can load, so two mods that
 each bring their own can't both work.
 

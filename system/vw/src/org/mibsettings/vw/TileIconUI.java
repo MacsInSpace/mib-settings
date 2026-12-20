@@ -109,7 +109,8 @@ final class TileIconUI extends CommonImageUI implements ImageLoadingListener {
         if (pw <= 0 || ph <= 0 || w <= 0 || h <= 0) {
             return null;
         }
-        float fit = Math.min((float) w / pw, (float) h / ph);
+        // never enlarged, and tile.png is drawn at its own size: the unit's scaling is what made the first icon rough
+        float fit = Math.min(1f, Math.min((float) w / pw, (float) h / ph));
         int dw = (int) (fit * pw);
         int dh = (int) (fit * ph);
         ImageDrawable d = graphics.getDrawableManager().createImageDrawable();

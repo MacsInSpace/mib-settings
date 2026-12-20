@@ -7,12 +7,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.util.Enumeration;
 import java.util.Hashtable;
 
 /**
  * Entry points called from the factory AbstractViewHandler (ui/patcher/PatchMenuHook.java). Every view of the HMI
- * passes through them, so the work for a view that is not ours is one name compare (attach) or one empty-table test.
+ * passes through them, so the work for a view that is not ours is one id compare and table look-up (attach) or one
+ * empty-table test. Two views are ours: the HOME grid (gets the tile) and our own screen (OwnView, gets the page).
  * Each call site in the factory class is also wrapped in catch (Throwable) by the patcher: nothing from here, not even
  * a missing class, reaches the HMI.
  *
@@ -33,7 +33,6 @@ import java.util.Hashtable;
  * de.vw.mib.resources.directory (<HMI dir>/lsd/Resources/). If that folder is missing the view stays factory.
  */
 public final class MenuHook {
-    static final String VIEW_NAME = "SMI_SETUP_MAIN";
     static String offSwitch = "/tmp/mib-settings-ui-off";
     static String appsDir = null;
     private static final Hashtable PAGES = new Hashtable();
@@ -72,39 +71,40 @@ public final class MenuHook {
 
     public static void attach(AbstractViewHandler handler) {
         try {
-            if (disabled) {
-                return;
-            }
             ViewModel view = handler.getView();
             if (view == null || PAGES.containsKey(handler) || TILES.containsKey(handler)) {
                 return;
             }
             boolean home = HomeTile.isHome(view);
-            if (!home && !VIEW_NAME.equals(view.get_name())) {
+            if (!home && !OwnView.isOurs(handler)) {
                 return;
             }
-            if (new File(offSwitch).exists()) {
-                UiLog.log("OFF_SWITCH present, view stays factory");
-                return;
-            }
-            String pageOff = pageOffFile();
-            if (pageOff != null) {
-                UiLog.log("PAGE_OFF set in the green menu, view stays factory:", pageOff);
-                return;
-            }
-            File apps = apps();
-            if (apps == null || !apps.isDirectory()) {
-                UiLog.log("NO_APPS_DIR view stays factory:", String.valueOf(apps));
+            File apps = allowed();
+            if (apps == null) {
+                if (!home) {
+                    Screens.backToHome();
+                }
                 return;
             }
             long started = System.currentTimeMillis();
             if (home) {
+                OwnView.rememberHome(handler);
                 HomeTile tile = new HomeTile(view, new File(apps.getParentFile(), "tile.png").getPath());
                 tile.attach();
                 TILES.put(handler, tile);
                 UiLog.log("HOME_TILE_MS", String.valueOf(System.currentTimeMillis() - started));
                 return;
             }
+            attachPage(handler, view, apps);
+            UiLog.log("ATTACH_MS", String.valueOf(System.currentTimeMillis() - started));
+        } catch (Throwable error) {
+            UiLog.log("ATTACH_FAILED view stays factory:", error);
+        }
+    }
+
+    /** A page that can't be built must not leave the owner on the bare copy of the setup screen: back to HOME. */
+    private static void attachPage(AbstractViewHandler handler, ViewModel view, File apps) {
+        try {
             if (Saver.mset == null) {
                 // the setter the installer put beside the registrations; without it the page shows values only
                 Saver.mset = new File(apps.getParentFile(), "mset.sh").getPath();
@@ -113,34 +113,32 @@ public final class MenuHook {
             SettingsPage page = new SettingsPage(view, new Pages(apps));
             page.attach();
             PAGES.put(handler, page);
-            if (Screens.openPending()) {
-                page.showEarly();
-            }
-            UiLog.log("ATTACH_MS", String.valueOf(System.currentTimeMillis() - started));
         } catch (Throwable error) {
-            UiLog.log("ATTACH_FAILED view stays factory:", error);
+            UiLog.log("PAGE_FAILED back to HOME:", error);
+            Screens.backToHome();
         }
     }
 
-    /** Screens, before it switches to a settings screen that is already built: our page covers it from the start. */
-    static void openEarly(Object handler) {
-        SettingsPage page = handler == null ? null : (SettingsPage) PAGES.get(handler);
-        if (page != null) {
-            page.showEarly();
+    /** The apps folder, or null (with the reason in the log) when we are switched off. */
+    private static File allowed() {
+        if (disabled) {
+            return null;
         }
-    }
-
-    /** After a switch: pages still up from a Back to HOME go (all = also one put up for a switch that failed). */
-    static void hidePages(boolean all) {
-        Enumeration pages = PAGES.elements();
-        while (pages.hasMoreElements()) {
-            SettingsPage page = (SettingsPage) pages.nextElement();
-            if (all) {
-                page.hide();
-            } else {
-                page.hideIfLeaving();
-            }
+        if (new File(offSwitch).exists()) {
+            UiLog.log("OFF_SWITCH present, view stays factory");
+            return null;
         }
+        String pageOff = pageOffFile();
+        if (pageOff != null) {
+            UiLog.log("PAGE_OFF set in the green menu, view stays factory:", pageOff);
+            return null;
+        }
+        File apps = apps();
+        if (apps == null || !apps.isDirectory()) {
+            UiLog.log("NO_APPS_DIR view stays factory:", String.valueOf(apps));
+            return null;
+        }
+        return apps;
     }
 
     public static void refresh(AbstractViewHandler handler) {
@@ -151,10 +149,7 @@ public final class MenuHook {
             SettingsPage page = (SettingsPage) PAGES.get(handler);
             if (page != null) {
                 page.activated();
-                Screens.remember(handler);
-                if (Screens.takeOpenRequest()) {
-                    page.openFromTile();
-                }
+                MenuKey.arm();
             }
         } catch (Throwable error) {
             UiLog.log("REFRESH_FAILED", error);
@@ -178,6 +173,7 @@ public final class MenuHook {
         try {
             SettingsPage page = (SettingsPage) PAGES.remove(handler);
             if (page != null) {
+                MenuKey.disarm();
                 page.detach();
             }
         } catch (Throwable error) {

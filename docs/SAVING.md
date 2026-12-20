@@ -33,7 +33,7 @@ forms) and `Process`, backed by `com.ibm.oti.lang.SystemProcess`. There is no
 - Read stdout and stderr to the end and close all three streams, or the child can
   block on a full pipe and the HMI leaks file handles.
 - A time limit: if mset.sh hasn't finished in 10 s, `destroy()` it, show "not saved",
-  and keep the lock folder for mset.sh's own stale-lock message.
+  and keep the lock file for mset.sh's own stale-lock message.
 - After it returns 0, read the value back from the store before showing it as saved.
 - Log the exit code and mset.sh's last line to /tmp/mib-settings-ui.log.
 

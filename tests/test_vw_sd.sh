@@ -122,6 +122,12 @@ grep -q 'earlier mib-settings line replaced' "$T/out" && ok || bad "upgrade repo
 setup; echo 'Current train = "MHI2_ER_VWG13_P4521"' > "$T/version.txt"
 run install.sh; [ $? -eq 0 ] && ok || { bad "bare train refused"; cat "$T/out"; }
 
+# uninstall leaves no copies behind, unless another mod changed lsd.sh in between
+setup; run install.sh; run uninstall.sh
+same_file "$L" "$T/orig.sh" && [ ! -f "$L.before_MibSettings" ] && [ ! -f "$L.mset_old" ] && ok || bad "uninstall: no backup copies left"
+setup; run install.sh; echo "# other mod" >> "$L"; run uninstall.sh
+[ -f "$L.before_MibSettings" ] && grep -q '^# other mod$' "$L" && ok || bad "uninstall: backup and the other mod's line kept"
+
 # a longer train number is not a variant: refused, nothing written
 setup; echo 'Current train = "MHI2_ER_VWG13_P45210"' > "$T/version.txt"
 run install.sh; RC=$?
