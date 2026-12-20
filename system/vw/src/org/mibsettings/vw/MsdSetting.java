@@ -7,7 +7,7 @@ package org.mibsettings.vw;
  * not installed; then the row says why.
  */
 final class MsdSetting extends Setting {
-    static final String INSTALL_TIME = "Set on the card: change it in the app's settings file there, then install again.";
+    static final String INSTALL_TIME = "Only changes with an install: set it in the app's settings file on the card, then install again.";
     static final String SHOWN_ONLY = "Shown only, set by the app.";
     static final String NOT_INSTALLED = "Not installed: nothing to change.";
     static final String NO_SETTER = "Saving is not installed: install mib-settings again.";

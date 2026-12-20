@@ -108,7 +108,7 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   command is a false `A && B` stops a `set -e` script right there; dash, bash, mksh and
   ksh93 don't. Benches on a Mac passed every time; cars failed four times. End such
   blocks with an explicit `if`, or `|| true`.
-- **Missing on some units:** `printf`, `tr`, `cmp`, `diff`, `seq`, `cut`, `sort`. `grep`
+- **Missing on some units:** `rmdir`, `date`, `printf`, `tr`, `cmp`, `diff`, `seq`, `cut`, `sort`. `grep`
   has no `-a`/`-o`, and `\|` alternation isn't reliable. `expr` exists but exits 1 when
   the result is 0. Use `awk` for comparisons and arithmetic text work.
 - Test scripts under the real shell: mibtoolbox's `mib-unit-sim` image builds
@@ -124,7 +124,10 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   need. A read-only image is mounted inside `/mnt/app/eso/lib`, so `df <path>` there
   reports the wrong filesystem: pick the `df -k` line by mount point.
 - `/tmp` is `/dev/shmem`: RAM, empty after every start. Good for off switches and logs,
-  not for settings. `/mnt/system` is tiny (about 572 KB free on P4521).
+  not for settings. **Files only: `mkdir` fails ("Function not implemented"), and don't
+  rename there.** A lock is a file made with `set -C`, never a folder. Our own saver broke
+  this rule and no save worked in the car (Golf P4521, December 2026); every bench passed.
+  `/mnt/system` is tiny (about 572 KB free on P4521).
 - **Power can go at any moment** (ignition off mid-write). Write a temp file, `sync`,
   rename over the old one, read it back. Keep the previous copy. tomasz goes further:
   every settings file has a generation counter and a crc32, written as `.pending`,

@@ -23,7 +23,9 @@ log()
     if [ -f "$LOG" ]; then
         SZ=$(ls -l "$LOG" 2>/dev/null | awk '{print $5}')
         if [ -n "$SZ" ] && [ "$SZ" -gt "$LOG_MAX" ]; then
-            mv -f "$LOG" "$LOG.old" 2>/dev/null
+            # no rename in /dev/shmem: copy, then empty
+            cat "$LOG" > "$LOG.old" 2>/dev/null
+            : > "$LOG"
         fi
     fi
     echo "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) $*" >> "$LOG" 2>/dev/null
@@ -115,18 +117,37 @@ check_value()
 REMOUNTED=
 finish()
 {
-    rmdir "$LOCK" 2>/dev/null
+    rm -f "$LOCK"
     if [ -n "$REMOUNTED" ]; then
         sync
         mount -ur "$REMOUNTED" 2>/dev/null
     fi
 }
 
+# The lock is a file made with noclobber (the shell opens it exclusively) holding our
+# process id. Not a directory: /tmp on these units is /dev/shmem, where mkdir fails with
+# "Function not implemented", and there is no rmdir (Golf P4521, 20 Dec 2026).
+take_lock()
+{
+    ( set -C; echo $$ > "$LOCK" ) 2>/dev/null
+}
+
 lock()
 {
     LOCK="$LOCKDIR/mset-$APP.lock"
-    if ! mkdir "$LOCK" 2>/dev/null; then
-        fail "another change to $APP is running (remove $LOCK if a reboot didn't)"
+    if ! take_lock; then
+        # left by a save that was stopped half way: its process is gone
+        HOLDER=$(cat "$LOCK" 2>/dev/null)
+        case "$HOLDER" in
+            ''|*[!0-9]*) ;;
+            *) kill -0 "$HOLDER" 2>/dev/null || rm -f "$LOCK" ;;
+        esac
+        if ! take_lock; then
+            if [ -f "$LOCK" ]; then
+                fail "another change to $APP is running (a restart clears it)"
+            fi
+            fail "could not make the lock file $LOCK"
+        fi
     fi
     trap 'finish' EXIT
     return 0

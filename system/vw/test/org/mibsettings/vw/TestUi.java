@@ -50,7 +50,7 @@ public final class TestUi {
         pageOffSwitch();
         manyApps();
         homeTile();
-        openFromTile();
+        realDesktop();
         tileIcon();
         System.out.println("UI_HOST_PASS " + checks);
     }
@@ -149,8 +149,8 @@ public final class TestUi {
             threw = true;
         }
         check(threw, "select without a setter never saves");
-        Setting splash = new MsdSetting(a, (Msd.Item) a.items.elementAt(2));
-        check(MsdSetting.INSTALL_TIME.equals(splash.blocked(0)), "install-time setting: set on the card");
+        Setting carplay = new MsdSetting(a, (Msd.Item) a.items.elementAt(3));
+        check(MsdSetting.INSTALL_TIME.equals(carplay.blocked(0)), "install-time setting: set on the card");
         Setting info = new MsdSetting(a, (Msd.Item) a.items.elementAt(14));
         check(info.valueText().equals("70"), "info row shows the value: " + info.valueText());
         // an A6/A7: its groups show
@@ -227,7 +227,7 @@ public final class TestUi {
 
         WidgetList list = new WidgetList();
         list.set_name("WidgetList");
-        list.set_targetId(SettingsPage.ID_SETUP_LIST);
+        list.set_targetId(47234883);
         list.set_height(549);
         t.factory = new WidgetCloneFactory() {
             public WidgetCloneable createWidgetCloneable(WidgetCloneable source) {
@@ -302,6 +302,12 @@ public final class TestUi {
 
     /** As the factory: setup() then init(false); lifecycle CREATED -> INITIALIZED. */
     static void start(Object handler) throws Exception {
+        OwnView.adoptForTest(handler);
+        startStock(handler);
+    }
+
+    /** The same for a screen the factory made itself. */
+    static void startStock(Object handler) throws Exception {
         HostRuntime.call(handler, "setup");
         HostRuntime.init(handler);
     }
@@ -323,20 +329,14 @@ public final class TestUi {
         SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
         WidgetModel[] vc = t.view.getChildren();
         check(vc.length == t.viewChildren.length + 2, "view gets page and popup");
-        WidgetModel[] lc = t.list.getChildren();
-        check(lc.length == 3 && lc[2] == page.entry(), "our entry appended last, factory entries kept");
-        WidgetCloneFactory cf = ((TemplateListModel) t.list).getWidgetCloneFactory();
-        int listenersBefore = page.listenerCount();
-        WidgetCloneable clone = cf.createWidgetCloneable((WidgetCloneable) page.entry());
-        check(clone != null && page.listenerCount() == listenersBefore + 1, "entry clone with listener");
-        cf.destroyWidgetCloneable(clone);
-        check(page.listenerCount() == listenersBefore, "destroyed clone drops its listener");
+        check(Arrays.equals(t.list.getChildren(), t.listChildren)
+                && ((TemplateListModel) t.list).getWidgetCloneFactory() == t.factory, "the copied list is left alone");
+        check(page.isPageVisible() && !page.isPopupVisible(), "page up right after init, before activate");
         HostRuntime.call(handler, "activate");
-        check(!page.isPageVisible() && !page.isPopupVisible(), "activate: factory list shown");
+        check(page.isPageVisible() && !page.isPopupVisible(), "activate: page stays");
 
         // 6 apps: one list, no parts, nothing to scroll
         installSetter(Path.of(MenuHook.appsDir));
-        page.action(SettingsPage.ACTION_OPEN);
         check(page.isPageVisible() && page.rowValue(0).equals("16 settings"), "app list, first app: " + page.rowValue(0));
         check(page.rowCount() == 6 && page.rowValue(5).equals("1 setting"), "all 6 apps in one list: " + page.rowCount());
         check(page.scrollLimit() <= 91, "6 rows: (almost) no scrolling: " + page.scrollLimit());
@@ -360,12 +360,15 @@ public final class TestUi {
         check(bytes(storeDir.resolve("owner.conf")).indexOf("GAL_SECONDARY_UI_THEME=2") >= 0, "remembered for the next install");
         check(page.noteText().startsWith("Saved. Restart the unit") && page.rowValue(1).equals("Always dark"),
                 "saved and shown: " + page.noteText() + " / " + page.rowValue(1));
-        // install-time setting: choices grey, a tap says where to change it, nothing written
+        // install-time setting (CarPlay map): no list, the note says where to change it, nothing written
         String before = bytes(storeDir.resolve("gal_dualscreen.conf"));
+        page.action(SettingsPage.ACTION_ROW + 3);
+        check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.INSTALL_TIME)
+                && bytes(storeDir.resolve("gal_dualscreen.conf")).equals(before), "install-time: says why: " + page.noteText());
+        // the start picture is read by the player at each connection: can be changed
         page.action(SettingsPage.ACTION_ROW + 2);
-        page.action(SettingsPage.ACTION_CHOICE + 1);
-        check(page.noteText().equals(MsdSetting.INSTALL_TIME) && bytes(storeDir.resolve("gal_dualscreen.conf")).equals(before),
-                "install-time refused: " + page.noteText());
+        check(page.isPopupVisible(), "start picture can be changed here");
+        page.action(SettingsPage.ACTION_DISMISS);
         page.action(SettingsPage.ACTION_ROW + 1);
         page.action(SettingsPage.ACTION_CHOICE + 5);
         check(page.isPopupVisible(), "unused option slot ignored");
@@ -384,10 +387,11 @@ public final class TestUi {
         page.action(SettingsPage.ACTION_BACK);
         check(page.isPageVisible() && page.rowValue(0).equals("16 settings"), "back: up to the app list");
         page.action(SettingsPage.ACTION_BACK);
-        check(!page.isPageVisible(), "back again closes the page");
+        check(page.isPageVisible(), "back on the first level: up until HOME has taken over");
+        page.action(SettingsPage.ACTION_ROW);
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "activate");
-        check(!page.isPageVisible(), "re-activate hides the page");
+        check(page.isPageVisible() && page.rowCount() == 4, "covered and shown again: same level");
 
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "deinit");
@@ -430,7 +434,6 @@ public final class TestUi {
         Object handler = HostRuntime.createdHandler(t.view);
         start(handler);
         SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
-        page.action(SettingsPage.ACTION_OPEN);
         check(page.rowCount() == 24 && page.rowValue(23).equals("Part 1 of 2"), "past 24 rows: More last: " + page.rowCount());
         page.action(SettingsPage.ACTION_ROW + 23);
         check(page.rowValue(23 - 23).length() > 0 && page.rowValue(page.rowCount() - 1).equals("Part 2 of 2"), "second part");
@@ -504,9 +507,6 @@ public final class TestUi {
         check(grid.getListItemTransfer().transferData(t.tile(), 0, 0) && stock[2] == 0, "no stock data into our tile");
         grid.getListItemTransfer().transferData((de.vw.mib.widgets.models.ListItemModel) tiles[1], 0, 0);
         check(stock[2] == 1, "stock data into stock tiles");
-        // a tap before App-Connect settings was ever shown: logged, nothing switches
-        Screens.openSettingsFrom(view);
-        check(readLog().indexOf("SCREENS_SMI_UNKNOWN") >= 0, "tap before App-Connect was shown: logged");
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "deinit");
         check(grid.getChildren() == tiles && grid.getWidgetCloneFactory() == factory && grid.getListItemTransfer() == transfer,
@@ -522,38 +522,198 @@ public final class TestUi {
         MenuHook.resetForTest();
     }
 
-    static void request(boolean on) throws Exception {
-        java.lang.reflect.Field f = Screens.class.getDeclaredField("openRequested");
+    static void set(Class<?> c, Object on, String name, Object value) throws Exception {
+        java.lang.reflect.Field f = c.getDeclaredField(name);
         f.setAccessible(true);
-        f.setBoolean(null, on);
+        f.set(on, value);
     }
 
-    /** Opened from the tile: the page is up before the screen is activated (no App-Connect list in between). */
-    static void openFromTile() throws Exception {
-        hookEnv("from-tile", 0);
-        Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
-        Object handler = HostRuntime.createdHandler(t.view);
-        request(true);
-        start(handler);
-        SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
-        check(page != null && page.isPageVisible(), "tile: page up right after init, before activate");
-        HostRuntime.setLifeCycle(handler, 3);
-        HostRuntime.call(handler, "activate");
-        check(page.isPageVisible() && !Screens.openPending() && readLog().indexOf("PAGE_OPEN_FROM_TILE") >= 0,
-                "tile: page still up after activate, request used once");
+    interface Answer {
+        Object to(Object[] args) throws Exception;
+    }
+
+    /** A do-nothing service that answers one method. */
+    static Object service(Class<?> type, String method, Answer answer) {
+        return java.lang.reflect.Proxy.newProxyInstance(TestUi.class.getClassLoader(), new Class<?>[] {type},
+                (p, m, a) -> m.getName().equals(method) ? answer.to(a)
+                        : m.getName().equals("hashCode") ? (Object) System.identityHashCode(p)
+                        : m.getName().equals("equals") ? (Object) (p == a[0])
+                        : m.getName().equals("toString") ? type.getName() : HostRuntime.defaultValue(m.getReturnType()));
+    }
+
+    static View homeView() {
+        View view = new View();
+        view.set_name("Sgm");
+        view.set_targetId(HomeTile.VIEW_ID);
+        view.set_width(1280);
+        view.set_height(640);
+        return view;
+    }
+
+    static Object cloneData(Object view) throws Exception {
+        Class<?> cd = Class.forName("de.vw.mib.view.internal.CloneData");
+        Object data = cd.getConstructor(int.class, int.class).newInstance(1, 0);
+        ((Object[]) cd.getField("widgets").get(data))[0] = view;
+        return data;
+    }
+
+    /**
+     * Tap, Back, MENU and a theme change through the factory's own desktop: DesktopManagerImpl, ScreenTree,
+     * ScreenAreaDude, the view cache and SmartViewHandler are the real classes. Nothing opened App-Connect before.
+     */
+    static void realDesktop() throws Exception {
+        hookEnv("desktop");
+        installSetter(Path.of(MenuHook.appsDir));
+        Class<?> sm = Class.forName("de.vw.mib.desktop.internal.common.ServiceManager");
+        for (java.lang.reflect.Field f : sm.getDeclaredFields()) {
+            f.setAccessible(true);
+            if (f.getType().isInterface() && f.get(null) == null) {
+                f.set(null, HostRuntime.Stub.of(f.getType()));
+            }
+        }
+        final int[] made = new int[2];
+        final View[] last = new View[1];
+        set(sm, null, "skinClassLoader", service(de.vw.mib.skin.SkinClassLoader.class, "getViewHandler", a -> {
+            check(OwnView.DONOR.equals(a[0]), "the skin is asked for the setup screen's class");
+            made[0]++;
+            return HostRuntime.handlerClass().getDeclaredConstructor().newInstance();
+        }));
+        final Object builder = service(de.vw.mib.view.internal.treebuilder.WidgetTreeBuilder.class,
+                "createFullWidgetTree", a -> {
+                    last[0] = tree("SMI_SETUP_MAIN", 1280, 640, true).view;
+                    return cloneData(last[0]);
+                });
+        final Object services = service(de.vw.mib.view.internal.ViewHandlerServices.class, "getWidgetTreeBuilder",
+                a -> builder);
+
+        // the screen with one area, as on the unit: ScreenAreaStage
+        final de.vw.mib.widgets.ScreenArea stage = new de.vw.mib.widgets.ScreenArea();
+        stage.set_name("ScreenAreaStage");
+        View rootView = new View();
+        rootView.setChildren(new WidgetModel[] {stage});
+        final de.vw.mib.widgets.models.ScreenAreaModel[] areas = {stage};
+        de.vw.mib.desktop.internal.viewhandler.SmartViewHandler root =
+                new de.vw.mib.desktop.internal.viewhandler.SmartViewHandler(
+                        (de.vw.mib.viewmanager.internal.ViewHandler) HostRuntime.createdHandler(rootView), "Root", null) {
+                    public de.vw.mib.widgets.models.ScreenAreaModel[] getScreenAreas() {
+                        return areas;
+                    }
+                };
+        de.vw.mib.desktop.internal.DesktopManagerImpl desk = new de.vw.mib.desktop.internal.DesktopManagerImpl(
+                (de.vw.mib.log4mib.LoggerFactory) HostRuntime.Stub.of(de.vw.mib.log4mib.LoggerFactory.class));
+        set(desk.getClass(), desk, "screenViewHandler", root);
+        set(sm, null, "desktopManager", desk);
+        set(sm, null, "screenAreaTree", new de.vw.mib.desktop.internal.screenarea.ScreenTree(root));
+        java.lang.reflect.Constructor<?> cc = Class.forName(
+                "de.vw.mib.desktop.internal.viewhandler.cache.ViewHandlerCacheImpl").getConstructors()[0];
+        Object factory = service(de.vw.mib.viewmanager.internal.ViewHandlerFactory.class, "getFastAccessibleViewHandler",
+                a -> new String[0]);
+        factory = java.lang.reflect.Proxy.newProxyInstance(TestUi.class.getClassLoader(),
+                new Class<?>[] {de.vw.mib.viewmanager.internal.ViewHandlerFactory.class},
+                (p, m, a) -> m.getReturnType() == String[].class ? new String[0]
+                        : HostRuntime.defaultValue(m.getReturnType()));
+        Object cache = cc.newInstance(factory, 5);
+        java.lang.reflect.Constructor<?> pc = Class.forName(
+                "de.vw.mib.desktop.internal.viewhandler.SmartViewHandlerProviderImpl").getConstructors()[0];
+        final de.vw.mib.desktop.internal.viewhandler.SmartViewHandlerProvider provider =
+                (de.vw.mib.desktop.internal.viewhandler.SmartViewHandlerProvider) pc.newInstance(
+                        pc.getParameterCount() == 0 ? new Object[0] : new Object[] {cache});
+        if (pc.getParameterCount() == 0) {
+            set(provider.getClass(), provider, "viewHandlerCache", cache);
+        }
+        set(sm, null, "smartViewHandlerProvider", provider);
+
+        // HOME, made by a factory supplier
+        final View home = homeView();
+        final WidgetList grid = new WidgetList();
+        home.setChildren(new WidgetModel[] {grid});
+        de.vw.mib.desktop.ViewHandlerProvider stock = new de.vw.mib.desktop.ViewHandlerProvider() {
+            public de.vw.mib.viewmanager.internal.ViewHandler getViewHandler(String name) {
+                try {
+                    made[1]++;
+                    Object h = HostRuntime.createdHandler(home);
+                    HostRuntime.setLifeCycle(h, 0);
+                    Class<?> base = h.getClass().getSuperclass();
+                    set(base, h, "services", service(de.vw.mib.view.internal.ViewHandlerServices.class,
+                            "getWidgetTreeBuilder", a -> service(
+                                    de.vw.mib.view.internal.treebuilder.WidgetTreeBuilder.class, "createFullWidgetTree",
+                                    b -> cloneData(home))));
+                    return (de.vw.mib.viewmanager.internal.ViewHandler) h;
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        };
+        de.vw.mib.desktop.internal.ScreenAreaDude area = desk.getScreenAreaDude("ScreenAreaStage");
+        area.setAnimationBlockingEnabled(true); // switch at once, no animation clock on the host
+        java.lang.reflect.Method enter = area.getClass().getDeclaredMethod("enterView",
+                de.vw.mib.desktop.internal.viewhandler.SmartViewHandler.class);
+        enter.setAccessible(true);
+        de.vw.mib.desktop.internal.viewhandler.SmartViewHandler homeSmart = provider.getViewHandler(stock, "H_69BD", true);
+        enter.invoke(area, homeSmart);
+        check(area.getCurrentViewHandler() == homeSmart && homeSmart.isActive(), "HOME shown");
+        OwnView.rememberHome((de.vw.mib.view.internal.AbstractViewHandler) homeSmart.getViewHandler());
+        set(homeSmart.getViewHandler().getClass().getSuperclass(), homeSmart.getViewHandler(), "services", services);
+
+        // first tap after a start
+        Screens.openSettingsFrom(home);
+        check(area.getCurrentViewName().equals(OwnView.NAME) && made[0] == 1 && MenuHook.attachedCount() == 1,
+                "first tap opens our screen, no visit anywhere before: " + readLog());
+        Object ours = area.getCurrentViewHandler().getViewHandler();
+        SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) ours);
+        check(page.isPageVisible() && page.rowValue(0).equals("16 settings"), "with the app list");
+        check(stage.getChildren().length == 1 && stage.getChildren()[0] == last[0], "and it is what the area shows");
+        check(!homeSmart.isActive(), "HOME left");
+        Screens.openSettingsFrom(home);
+        check(area.getCurrentViewName().equals(OwnView.NAME) && made[0] == 1, "a second tap does nothing");
+
+        // Back
         page.action(SettingsPage.ACTION_BACK);
-        check(!page.isPageVisible(), "Back: page gone once the switch is over, also when it fails");
-        HostRuntime.setLifeCycle(handler, 3);
-        HostRuntime.call(handler, "activate");
-        check(!page.isPageVisible(), "shown the normal way: App-Connect list first");
-        // a screen that is already built
-        MenuHook.openEarly(handler);
-        check(page.isPageVisible(), "already built screen: page up before the switch");
-        MenuHook.hidePages(true);
-        check(!page.isPageVisible(), "failed switch: page down again");
-        MenuHook.openEarly(null);
-        HostRuntime.setLifeCycle(handler, 3);
-        HostRuntime.call(handler, "deinit");
+        check(area.getCurrentViewName().equals("H_69BD") && stage.getChildren()[0] == home
+                && area.getCurrentViewHandler().isActive(), "Back: HOME again");
+        check(MenuHook.attachedCount() == 0 && !page.isAttached(), "our page is gone");
+        Screens.backToHome();
+        check(area.getCurrentViewName().equals("H_69BD") && readLog().indexOf("SCREENS_BACK_NOT_OURS") >= 0,
+                "Back or MENU when another screen is shown: nothing");
+
+        // again, then a theme change while it is up
+        Screens.openSettingsFrom(home);
+        check(area.getCurrentViewName().equals(OwnView.NAME) && MenuHook.attachedCount() == 1, "opens again");
+        int before = made[0];
+        area.releaseResourcesForSkinChange();
+        check(MenuHook.attachedCount() == 0, "theme change: page let go");
+        provider.clear();
+        java.lang.reflect.Method restore = area.getClass().getDeclaredMethod("restoreResourcesForSkinChange");
+        restore.setAccessible(true);
+        area.prepareRestoreResourcesForSkinChange();
+        restore.invoke(area);
+        check(made[0] == before + 1 && MenuHook.attachedCount() == 1
+                && area.getCurrentViewName().equals(OwnView.NAME), "theme change: a new copy with our page");
+        Screens.backToHome();
+        check(area.getCurrentViewName().equals("H_69BD") && MenuHook.attachedCount() == 0, "and back to HOME after it");
+
+        // a screen our page does not fit: never leave the owner on a dead copy
+        SettingsPage.findId(last[0], SettingsPage.ID_SELECTOR).set_targetId(999);
+        Screens.inlineForTest = false;
+        final java.util.ArrayList<Runnable> queue = new java.util.ArrayList<Runnable>();
+        Class<?> wsm = Class.forName("de.vw.mib.widgets.internal.ServiceManager");
+        java.lang.reflect.Field ef = wsm.getDeclaredField("eventDispatcher");
+        Object dispatcher = ef.get(null);
+        ef.set(null, service(ef.getType(), "invoke", a -> {
+            queue.add((Runnable) a[0]);
+            return null;
+        }));
+        try {
+            Screens.openSettingsFrom(home);
+            for (int i = 0; i < 10 && !queue.isEmpty(); i++) {
+                queue.remove(0).run();
+            }
+        } finally {
+            ef.set(null, dispatcher);
+            Screens.inlineForTest = true;
+        }
+        check(area.getCurrentViewName().equals("H_69BD") && readLog().indexOf("PAGE_FAILED back to HOME") >= 0,
+                "page can't be built: back on HOME by itself");
         MenuHook.resetForTest();
     }
 
@@ -594,17 +754,18 @@ public final class TestUi {
             icon.setUI(ui);
             ui.setWidget(icon);
             icon.set_colorEnabled(false);
-            icon.set_width(120);
-            icon.set_height(96);
+            icon.set_width(235);
+            icon.set_height(154);
             ui.paint(g, null, icon, null, null, 1f);
             ui.paint(g, null, icon, null, null, 1f);
             check(calls.size() == 1 && calls.get(0).equals("load " + path), "icon file asked for once, by path: " + calls);
             check(draws.isEmpty(), "nothing drawn before it is loaded");
             ((de.vw.mib.graphics.image.ImageLoadingListener) listener[0]).imageAvailable(null,
-                    new de.vw.mib.graphics.image.BufferImage(1L, java.nio.ByteBuffer.allocateDirect(256 * 256 * 4), 0, 256, 256));
+                    new de.vw.mib.graphics.image.BufferImage(1L, java.nio.ByteBuffer.allocateDirect(128 * 128 * 4), 0, 128, 128));
             ui.paint(g, null, icon, null, null, 1f);
-            check(draws.contains("draw") && draws.contains("setDestinationWidth=96") && draws.contains("setDestinationX=12")
-                    && draws.contains("setSourceWidth=256"), "icon drawn, fitted and centred: " + draws);
+            check(draws.contains("draw") && draws.contains("setDestinationWidth=128") && draws.contains("setDestinationX=53")
+                    && draws.contains("setDestinationY=13")
+                    && draws.contains("setSourceWidth=128"), "icon drawn at its own size and centred: " + draws);
             check(readLog().indexOf("HOME_TILE_ICON_DRAWN") >= 0, "drawn: logged");
 
             TileIconUI bad = new TileIconUI("/missing.png");
@@ -665,10 +826,10 @@ public final class TestUi {
 
     static void otherViewsUntouched() throws Exception {
         hookEnv("other");
-        Tree t = tree("SYSTEM_SETUP_UNITS", 1280, 640, true);
+        Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
         Object handler = HostRuntime.createdHandler(t.view);
-        start(handler);
-        check(MenuHook.attachedCount() == 0, "other view not attached");
+        startStock(handler);
+        check(MenuHook.attachedCount() == 0, "the factory's own App-Connect settings screen is left alone");
         factoryState(t, "other view");
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "activate");
@@ -692,19 +853,10 @@ public final class TestUi {
         check(MenuHook.attachedCount() == 1, "attached before the failure");
         HostRuntime.call(h1, "activate");
         SettingsPage p1 = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) h1);
-        // an entry clone alive (the list scrolled), then a lifecycle error: the factory fatalError only logs and goes on
-        WidgetCloneFactory cf = ((TemplateListModel) a.list).getWidgetCloneFactory();
-        int listeners = p1.listenerCount();
-        WidgetCloneable alive = cf.createWidgetCloneable((WidgetCloneable) p1.entry());
-        check(p1.listenerCount() == listeners + 1, "entry clone alive before the failure");
         HostRuntime.fatal(h1, new IllegalStateException("lifecycle error in our view"));
         check(new File(MenuHook.offSwitch).exists(), "failure sets the off switch");
         check(MenuHook.attachedCount() == 1 && p1.isAttached(), "failure leaves the page in the tree until deinit");
-        check(((TemplateListModel) a.list).getWidgetCloneFactory() == cf, "our clone factory stays for the factory teardown");
         check(readLog().indexOf("lifecycle error in our view") >= 0, "stack logged");
-        // the factory teardown destroys the clone through the list's clone factory: still ours, no NPE on clone data
-        cf.destroyWidgetCloneable(alive);
-        check(p1.listenerCount() == listeners, "clone destroyed by our factory after the failure");
         HostRuntime.setLifeCycle(h1, 3);
         HostRuntime.call(h1, "deinit");
         check(MenuHook.attachedCount() == 0 && !p1.isAttached(), "end-of-deinit hook detaches after the failure");
@@ -719,33 +871,6 @@ public final class TestUi {
         start(h2);
         check(MenuHook.attachedCount() == 0, "no new page after a failure");
         factoryState(b, "after failure");
-        MenuHook.resetForTest();
-
-        // our entry clone fails (any Throwable): the list gets a factory clone of the factory entry, nothing thrown
-        hookEnv("clonefail");
-        Tree c = tree("SMI_SETUP_MAIN", 1280, 640, true);
-        Object h3 = HostRuntime.createdHandler(c.view);
-        start(h3);
-        SettingsPage p3 = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) h3);
-        WidgetCloneFactory cf3 = ((TemplateListModel) c.list).getWidgetCloneFactory();
-        int before = p3.listenerCount();
-        SettingsPage.failCloneForTest = true;
-        WidgetCloneable fallback;
-        try {
-            fallback = cf3.createWidgetCloneable((WidgetCloneable) p3.entry());
-        } finally {
-            SettingsPage.failCloneForTest = false;
-        }
-        check(c.factoryCloned != null && c.factoryCloned != p3.entry() && Arrays.asList(c.listChildren).contains(c.factoryCloned)
-                && p3.listenerCount() == before, "clone failure: the factory clones the factory entry instead");
-        check(new File(MenuHook.offSwitch).exists() && readLog().indexOf("ENTRY_CLONE_FAILED") >= 0, "clone failure: off switch, logged");
-        cf3.destroyWidgetCloneable(fallback);
-        HostRuntime.setLifeCycle(h3, 3);
-        HostRuntime.call(h3, "deinit");
-        factoryState(c, "after a clone failure");
-        Tree d = tree("SMI_SETUP_MAIN", 1280, 640, true);
-        start(HostRuntime.createdHandler(d.view));
-        check(MenuHook.attachedCount() == 0, "no page after a clone failure");
         MenuHook.resetForTest();
     }
 

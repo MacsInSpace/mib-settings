@@ -1,5 +1,5 @@
 #!/bin/sh
-# mib-settings VW test build: add the settings page to App-Connect > Settings.
+# mib-settings VW test build: add the settings page, opened from a HOME tile.
 #
 # The jar is copied to the unit (lsd/jars, beside the other mods' jars) and lsd.sh gets
 # ONE line that adds it:
@@ -52,7 +52,7 @@ same_file()
 # the card is read-only when this runs from the green menu
 if [ -z "${MSET_TEST_APP:-}" ] && [ ! -w "$HERE" ]; then mount -uw "${HERE%/*}" 2>/dev/null; fi
 : > "$RESULT"
-say "mib-settings install (VW test build, read-only page)  $(date 2>/dev/null)"
+say "mib-settings install (VW test build)  $(date 2>/dev/null)"
 say "Card folder: $HERE"
 
 # ---- checks (nothing written yet) ----
@@ -179,7 +179,7 @@ done_ro
 say ""
 say "MSET_INSTALL_OK"
 say "Done. Restart the unit (hold the power button ~10 s), then open"
-say "App-Connect > Settings > Add-on settings."
+say "MENU > Add-on settings (the rocket tile)."
 say "To keep the factory screen: green menu > MibSettings > Page off, then restart."
 say "To remove it: green menu > MibSettings > Uninstall, or an UNINSTALL file and the software update."
 exit 0

@@ -2,7 +2,7 @@
 
 Checked 2026-12-06 on the owner's P4521 HMI and the other projects' code. Built
 2026-12-08 (system/vw Saver.java + core/sh/mset.sh), host-tested with a real save; first
-car test next. PATH for the child includes /mnt/app/armle/* (awk and sed live there on
+saved and kept after a restart on the Golf (P4521), 20 Dec 2026. PATH for the child includes /mnt/app/armle/* (awk and sed live there on
 P4521); /bin/sh exists on the MMX (a stock process runs as /bin/sh).
 
 ## Can the page run mset.sh?
@@ -33,7 +33,7 @@ forms) and `Process`, backed by `com.ibm.oti.lang.SystemProcess`. There is no
 - Read stdout and stderr to the end and close all three streams, or the child can
   block on a full pipe and the HMI leaks file handles.
 - A time limit: if mset.sh hasn't finished in 10 s, `destroy()` it, show "not saved",
-  and keep the lock folder for mset.sh's own stale-lock message.
+  and keep the lock file for mset.sh's own stale-lock message.
 - After it returns 0, read the value back from the store before showing it as saved.
 - Log the exit code and mset.sh's last line to /tmp/mib-settings-ui.log.
 

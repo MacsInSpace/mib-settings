@@ -56,7 +56,7 @@ If mib-settings isn't installed, the file does nothing.
 
 ## What the owner sees
 
-HOME > Add-on settings (rocket tile), or App-Connect > Settings > Add-on settings, then
+MENU > Add-on settings (rocket tile), then
 your title > your groups > your settings, each level one list that scrolls (touch or the
 knob), like the factory setup lists. Use `group` for sections, `level advanced` for what
 most owners never touch, and `only` for settings that exist on some cars only: the page

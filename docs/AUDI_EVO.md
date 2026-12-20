@@ -18,6 +18,9 @@ choices; a press saves through `mset.sh` and shows what the file holds afterward
 - Screen 1100040 (MMI settings) is built by the factory, then our rows are added before it is ever
   shown: one entry row and a hidden pool. Opening hides the factory rows and shows ours; closing
   puts them back as the car wants them by then. Nothing is added or removed while on screen.
+- **No icon, on purpose.** The factory rows on this screen are text only. They carry picture 39 in
+  slots 0-3, but a submenu row draws a picture only from slot 4 (`MenuItemBuilder`, same in both
+  firmwares). Our rows are set up the same way. The rocket is for the VW tile menu.
 - Row texts come from `getText` of our factory, for ids 1190000 and up.
 - Keys: 17 = press, 15 = Back. Both are used up by the row, Back including its release, so the car
   doesn't leave the settings. The work runs afterwards on the HMI thread.

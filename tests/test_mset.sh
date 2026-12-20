@@ -35,7 +35,14 @@ GAL_HOOK_LOG_MAX_MB=1
 GAL_VC_CONTEXT=70
 EOF
 }
-M() { MSET_LOG="$T/tmp/log" MSET_LOCKDIR="$T/tmp" $SH "$T/root/mset.sh" "$@"; }
+# As on the unit: /tmp is /dev/shmem, where mkdir fails, and there is no rmdir or date.
+STUB=/tmp/mset_stub.$$
+mkdir -p "$STUB"
+for c in mkdir rmdir date; do
+    { echo '#!/bin/sh'; echo "echo '$c: not on the unit' >&2"; echo 'exit 1'; } > "$STUB/$c"
+    chmod +x "$STUB/$c"
+done
+M() { PATH="$STUB:$PATH" MSET_LOG="$T/tmp/log" MSET_LOCKDIR="$T/tmp" $SH "$T/root/mset.sh" "$@"; }
 C="$T/store/gal_dualscreen.conf"
 
 setup
@@ -80,12 +87,15 @@ cp "$C" "$T/before"
 OUT=$(M set test-app CLUSTERMAP_FULL_FRAME 1); RC=$?
 [ $RC -ne 0 ] && same_file "$C" "$T/before" && echo "$OUT" | grep -q "own install" && ok || bad "install-time refused: $OUT"
 
-# lock held: refused
-setup; mkdir "$T/tmp/mset-test-app.lock"
-OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2); RC=$?
-[ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && ok || bad "lock respected: $OUT"
-rmdir "$T/tmp/mset-test-app.lock"
-M set test-app GAL_SECONDARY_UI_THEME 2 >/dev/null; [ -d "$T/tmp/mset-test-app.lock" ] && bad "lock left behind" || ok
+# lock held by a running process: refused
+setup; echo $$ > "$T/tmp/mset-test-app.lock"
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
+[ $RC -ne 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=0$' "$C" && [ -f "$T/tmp/mset-test-app.lock" ] && ok || bad "lock respected: $OUT"
+# left by a save that died: taken over
+echo 999999 > "$T/tmp/mset-test-app.lock"
+OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
+[ $RC -eq 0 ] && grep -q '^GAL_SECONDARY_UI_THEME=2$' "$C" && ok || bad "stale lock taken over: $OUT"
+[ -e "$T/tmp/mset-test-app.lock" ] && bad "lock left behind" || ok
 
 # not installed
 setup; rm "$C"
@@ -125,6 +135,10 @@ grep -q 'false > "$NEW"' "$T/root/mset.sh" && ok || bad "the failing read is in 
 OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
 [ $RC -ne 0 ] && same_file "$C" "$T/c" && [ ! -f "$C.mset-new" ] && ok || bad "failed read must fail the save and change nothing: $RC $OUT"
 
-rm -rf "$T"
+# /tmp on the units is /dev/shmem: files only, no folders (cluster-map CONTRIBUTING, pitfalls)
+grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep -E '(^|[ ;&|({!])(mkdir|rmdir)[ ]' > /dev/null && bad "mset.sh must not make folders" || ok
+grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep 'mv .*LOG' > /dev/null && bad "mset.sh must not rename in /tmp" || ok
+
+rm -rf "$T" "$STUB"
 echo "mset: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

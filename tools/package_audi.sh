@@ -16,7 +16,7 @@ grep -v '^#' "$R/system/audi/CARS" | while read -r car rest; do
 done
 cp "$A/install.sh" "$A/uninstall.sh" "$A/status.sh" "$A/TRAINS" "$A/README.txt" "$V/page_off.sh" "$V/page_on.sh" "$O/"
 # the same switch as on VW, only the name of the screen differs
-sed 's/the App-Connect settings screen stays factory/the MMI settings menu stays factory/' "$V/page.sh" > "$O/page.sh"
+sed 's/no Add-on settings tile from the next start/the MMI settings menu stays factory/' "$V/page.sh" > "$O/page.sh"
 grep -q 'the MMI settings menu stays factory' "$O/page.sh" || { echo "page.sh changed"; exit 1; }
 cp "$V/GEM/mib-settings.esd" "$O/GEM/"
 cp "$V/final/finalScript.sh" "$V/final/update_run.sh" "$O/final/"

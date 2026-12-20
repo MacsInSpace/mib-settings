@@ -1,0 +1,16 @@
+<!-- The rules this is checked against: CONTRIBUTING.md, "Rules for every pull request". -->
+
+**What it does, and for which cars:**
+
+**Tested on:** make, firmware train (`MHI2_...`), what you did on the car, and the log lines that show it.
+
+**Checklist** ([rules](https://github.com/MacsInSpace/mib-settings/blob/main/CONTRIBUTING.md#rules-for-every-pull-request)):
+- [ ] Nothing is written to the unit before the checks and the backup (rule 1)
+- [ ] The uninstall removes everything this adds (rule 2)
+- [ ] Only commands every unit has; no `mkdir` or rename in `/tmp` (rule 3)
+- [ ] No fixed card path (rule 4)
+- [ ] Every new `/tmp` log has a size cap and is listed in `tests/test_rules.sh` (rule 5)
+- [ ] No addresses, names, phone numbers, VINs or IMSIs in logs or commits (rule 6)
+- [ ] Off by default, and nothing changes for other cars (rule 7)
+- [ ] No firmware files or classes taken from them; no build output (rule 9)
+- [ ] `sh tests/test_rules.sh`, `tests/test_msd.py` and `tests/test_mset.sh` pass

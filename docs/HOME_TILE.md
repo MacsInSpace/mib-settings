@@ -1,27 +1,31 @@
 # HOME screen tile (VW)
 
-Status: first car test Dec 2026 (owner's Golf, P4521): the tile shows on HOME and a tap
-opens the page. Two faults, both fixed and host-tested, retest next:
-- **Blank tile:** `StaticImageUI` paints a skin `Image` and never reads `get_imageFile`.
-  The icon now has its own painter (`TileIconUI`), which loads the PNG by its path.
-- **App-Connect list flashed before the page:** the desktop starts the transition before it
-  activates the screen, and the page only opened on activate. It is now up before the
-  switch, and on Back it stays up until the switch to HOME is over.
+Status: the tile opens a screen of its own. Host-tested through the factory's real desktop
+classes; tested on the Golf (P4521) on 20 Dec 2026.
 
-Icon: rocket in a circle (`system/vw/sd/icons/tile.svg` -> `tile.png`, installed as
-`lsd/mibsettings/tile.png`). The App-Connect entry stays until the tile is proven.
+Car tests so far (owner's Golf, P4521):
+- **8 Dec 2026:** the tile shows and a tap opens the page. Blank icon (`StaticImageUI` never
+  reads `get_imageFile`; now our own painter `TileIconUI`), and the App-Connect list flashed.
+- **20 Dec 2026:** the icon shows, but twice as high as the factory's and rough (a 256 px
+  picture scaled by the unit). A tap did nothing until App-Connect > Settings had been opened
+  once. Owner's decision: the page must not live under App-Connect > Settings or rely on it.
 
-The retest's log should show `PAGE_EARLY` before `SCREENS_ENTERED_SMI`, then
-`HOME_TILE_ICON_LOADED 256x256` and `HOME_TILE_ICON_DRAWN`. `HOME_TILE_ICON_LOAD_FAILED`
-gives the reason if the tile is still blank.
+## How it works
 
-What the first car test must show (`/tmp/mib-settings-ui.log`):
-- `HOME_TILE_SEED` (the stock tile's widget tree, to make the icon exact) and
-  `HOME_TILE_ATTACHED`; the tile on HOME with the rocket and "Add-on settings".
-- Tap before App-Connect settings was shown since the start: `SCREENS_SMI_UNKNOWN`
-  (known limit of this build: the desktop only knows that handler once it was shown).
-- Open App-Connect > Settings once (`SCREENS_SMI ...`), HOME, tap: `SCREENS_ENTERED_SMI`,
-  `PAGE_OPEN_FROM_TILE`; Back on the first level: `SCREENS_BACK_HOME`.
+- `HomeTile` adds the tile to the grid's list.
+- A tap (`Screens`) asks the factory's view cache for a screen called `MsetPage`, with
+  `OwnView` as the supplier. `OwnView` makes a second object of the factory class `Ssm_5458`
+  with its own data and events (`IsolatedServices`), and `MenuHook` puts `SettingsPage` over
+  it before it is drawn. The factory caches, reloads (theme change) and destroys it.
+- The real App-Connect setup screen is never touched.
+- Back on the first level, or MENU, goes back to the grid. If the page can't be built, the
+  unit goes back by itself.
+- Icon: `tile.svg` -> `tile.png`, 128x128, drawn 1:1. 78 px high, 3.5 px lines, light to grey
+  from top to bottom, black shadow: measured on the factory's 235x154 tile icons. Rebuild:
+  `rsvg-convert -w 128 -h 128 tile.svg -o tile.png`.
+
+The car log (`/tmp/mib-settings-ui.log`) should show `HOME_TILE_TAP`, `OWN_VIEW_CREATED`,
+`PAGE_ATTACHED`, `SCREENS_OPENED`, then `SCREENS_BACK_HOME`.
 
 ## Checked on P4521 (owner's Golf)
 
@@ -36,27 +40,4 @@ What the first car test must show (`/tmp/mib-settings-ui.log`):
   ScreenTree, ViewHandlerProvider, SkinClassLoader, Timer, ...) is in the P4521 HMI.
   The donor page `Ssm_5458` is in `skin1/viewhandler.zip`.
 
-## Plan
-
-1. Tile: on `Sgm` init, find list `99828432`, take a stock tile as the size and
-   animation template, build a new `ListItem` (not a clone: a clone keeps the stock
-   tile's tap event), label "Add-on settings", circle icon. Wrap the list's clone
-   factory and item transfer so the extra item survives list refreshes. Any Throwable:
-   remove our tile, leave the stock list.
-2. Tap: open an owned copy of `Ssm_5458` on the HOME screen area (harman-f's
-   `MibrSsmNativePage` route: fresh handler from the skin loader, `SmartViewHandler`,
-   enter via the screen area; back returns to HOME with the focus restored), and fill
-   it with the same `SettingsPage`/`Pages` as App-Connect.
-3. Off by default? No: the tile is the point of installing. The green menu Page off
-   (`lsd/mibsettings/OFF`) and `/tmp/mib-settings-ui-off` also hide the tile.
-4. Icon: a rocket in a circle (owner's choice, 8 Dec 2026; may be redrawn later). The
-   tile replaces the App-Connect entry: the page lives in one place.
-
 Adapted from harman-f/mhi2_altscreen_carplay `modules/menu/source` (GPL-3), credited.
-
-## Needed
-
-- `Sgm.jxe` and `Ssm_5458.jxe` converted with luka-dev/jxe2jar for host tests (the
-  tile list's real children and the donor's widget tree).
-- Car test: tile shows, tap opens, Back returns to HOME on the same tile, tiles can
-  still be re-ordered, no change after the card is removed.

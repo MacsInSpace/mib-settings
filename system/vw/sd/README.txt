@@ -1,10 +1,9 @@
-mib-settings, VW test build (read-only page)
+mib-settings, VW test build
 Made for: MHI2_ER_VWG13_P4521 (MU1367), 1280x640 screen. install.sh refuses other trains.
 
 What it does
-  App-Connect > Settings gets one more entry, "Add-on settings". It lists the apps that
-  registered settings (here: mib-cluster-map) and shows their current values.
-  Nothing can be changed in this build: choices are grey and "nothing is saved".
+  The menu grid gets one more tile, "Add-on settings" (a rocket). It opens a page that lists
+  the apps that registered settings (here: mib-cluster-map); pick a choice and it is saved.
 
 The card (FAT32; copy everything in the package to the card's root)
   MibSettings/       this folder: jar, installer, menu screen
@@ -18,7 +17,7 @@ Install, no SSH (software update)
   - Otherwise: hold MENU > Software updates/versions > Update > SD card > "MIB Settings".
   The unit may restart and show a module list ("MibSettings OK"): press back. A
   "Version back documentation" screen is normal: press Cancel. Then hold the power
-  button about 10 s to restart. App-Connect > Settings > Add-on settings.
+  button about 10 s to restart. MENU > Add-on settings.
   Result: MibSettings/update_result.txt on the card (ends with the status).
   The update renames Swdlautorun.txt to _Swdlautorun.txt so it doesn't start again;
   rename it back to run it again.
@@ -39,22 +38,22 @@ SSH (still works)
   sh <card>/MibSettings/status.sh        -> status.txt (includes /tmp/mib-settings-ui.log)
 
 What's new in this build
-  HOME tile "Add-on settings" (rocket). Tap it after opening App-Connect > Settings
-  once since the start (this build learns the way there on that first visit).
+  The tile works from the first tap after a start. The page has its own screen: nothing is
+  added to App-Connect > Settings any more and nothing there is needed.
+  The rocket is drawn like the factory icons. MENU goes back to the grid.
   Saving: pick a choice and it is saved (mset.sh: check, backup, write, read back).
   Grey choices are set on the app's card: change them there and install again.
   Settings for other cars are hidden; groups are sub-menus; "Advanced" at the end.
 
 Back to stock
-  Quickest: green menu > MibSettings > 4. Page off, then restart: the App-Connect
-  settings screen stays factory. 5. Page on brings it back. Only a small OFF file
+  Quickest: green menu > MibSettings > 4. Page off, then restart: no tile. 5. Page on brings it back. Only a small OFF file
   beside the registered apps changes; lsd.sh and the jar stay as they are.
   The jar is on the unit (lsd/jars): the unit mounts the card after the menu software
   has started, so it can't be loaded from the card.
   For good: UNINSTALL marker + update, green menu > 3. Uninstall, or uninstall.sh.
-  Just this start: touch /tmp/mib-settings-ui-off before opening App-Connect.
+  Just this start: touch /tmp/mib-settings-ui-off and leave the menu grid once.
 
 One card per package: mib-cluster-map's card has its own metainfo2.txt, so don't merge
 the two onto one card for the software update route.
 
-Report: update_result.txt or status.txt, plus photos of the entry and a page.
+Report: update_result.txt or status.txt, plus photos of the tile and a page.

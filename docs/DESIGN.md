@@ -27,7 +27,7 @@ how any app stores its settings; running app logic.
    java/            J9 / JCL Foundation 1.1, Java 1.4 syntax, StringBuffer, no generics
    sh/mset.sh       pdksh 5.2.14 setter/reader, for installers and SSH
  system/            (2) system side: one front-end per HMI family
-   vw/              de.vw.mib  (VW, Skoda, SEAT): page in App-Connect > Settings
+   vw/              de.vw.mib  (VW, Skoda, SEAT): page of its own, opened from a tile on the menu grid
    audi-evo/        de.audi.atip evo high (A4 B9, Q7 4M, MHI2Q): page in Connectivity
    audi-old/        de.audi.atip without evo high (A6/A7 C7.5, A3): see AUDI_OLD.md
  tools/
@@ -94,7 +94,7 @@ DSIPersistence is deliberately not a backend in v1 (no backup path, unit storage
 3. Back up: first change per boot copies the store to `STORE.mset-bak`
    (cluster-map rule 14), checked by size/compare before going on.
 4. Write `STORE.mset-new`, sync, rename over the store, read the key back.
-5. Lock `/tmp/mset-<app>.lock` around 2-4 so the page and mset.sh never write at once.
+5. Lock file `/tmp/mset-<app>.lock` (never a folder: `/tmp` has no `mkdir`) around 2-4 so the page and mset.sh never write at once.
 6. Log one line to `/tmp/mib-settings.log` (capped).
 7. Call the app's `notify` script if it has one (for `live` settings).
 
