@@ -1,4 +1,7 @@
-# Older Audi front-end (A6/A7 C7.5 AU57x, probably A3 AU37x)
+# Older Audi front-end (A6/A7 C7.5 AU57x)
+
+The A3 (AU37x, read in P5089) is not one of these: its menu software uses the newer widgets,
+see AUDI_EVO.md.
 
 Status: research, 2026-12-06. Checked against the converted HMI of the US A6 `K3341`
 (`lsd_K3341.jar`) and the `K3663` lsd.sh from a porting zip.
@@ -72,8 +75,3 @@ So the front-end is:
   and check screen 110024 is built the same way.
 - How `MenuWidgetD4` handles children added or removed after `connected()`
   (decompile `MenuWidgetD4` and `AbstractContainerWidget`).
-- A3 AU37x: lsd.sh loads every jar in `lsd/jars/` (the "AUTOJARS" layout); check its
-  widget package is the same `tghu.hmi.view`.
-## Test cars
-
-A6/A7 C7.5 K3663 owners already testing cluster-map add-ons (#254, #258).

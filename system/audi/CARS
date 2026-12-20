@@ -1,0 +1,5 @@
+# One line per build: name, trains, the factory settings package, skin default, and the sha256 of the
+# factory Activator, SettingsScreenFactory and SettingsScreenBag2 the build was read against
+# (classes converted with luka-dev/jxe2jar at 9eeb45bb).
+p5089 MHI2_ER_AU37x_P5089 evohighscale EvoHighScale 5d9e8111ab7b3f4c034fd8f7a8e0cfdfb6e1c6d750a62d9e7007d96d8e07bc98 ebbfc888929f4e049526addbdfe47546c9f9a859c7aec48a1eba5d08fb8a3d1f edc1c6ac01a7d6d79f691e2d2dcfd1d1cbca2aa68db6c66dd6960df10dcc95e3
+k3346 MHI2_ER_AUG22_K3346 evohigh EvoHigh 3dda974001c6568500fe3cac08964eb990f57dec7ede29f7f789f1185f97dd44 f8ea916bc9661ac79e17efc64ed2ae6f3e29fc411625a0a988495e1567872393 6294f37450a99f940d2a3a717da3c38d40c526c7352e2dd48f46b8b9201b42b7

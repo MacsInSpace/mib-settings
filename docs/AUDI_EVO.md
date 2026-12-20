@@ -1,34 +1,54 @@
-# Newer Audi front-end (MHI2Q / "evo high": A4 B9 K3346, Q7, and similar)
+# Newer Audi front-end (A3 8V AU37x, A4 B9 generation AUG22)
 
-Status: plan, 2026-12-06. Code after the VW page has passed its car test.
+Status: test build, 2026-12-20. Host tests pass for both firmwares; **not tried in a car yet**.
+Source: `system/audi/`. Firmwares: `system/audi/CARS` (P5089, K3346). Others are refused.
 
-## Starting point
+## What it does
 
-kamgurgul's `CarPlaySettingsUi` (mib2q-carplay, GPL-3) adds settings to Connection
-manager > Options on MHI2Q by replacing `de.audi.tghu.connectivity.hmi.Activator`:
-its `getScreenFactory()` returns a subclass of `evohigh.ConnectivityScreenFactory`, and
-falls back to the stock factory on any Throwable. Rows are `de.esolutions.hmi.widgets
-.audi.evo.*` widgets with `ChoiceModel`s; saving runs on a worker thread (see
-SAVING.md).
+MENU > Settings > MMI settings gets one more row, "Add-on settings". It opens the apps that
+registered an `.msd`, then their groups and settings, in the same menu. A setting opens its
+choices; a press saves through `mset.sh` and shows what the file holds afterwards. Back goes up.
 
-All 25 HMI classes it uses are in the `AUG22_K3346` HMI (checked against the converted
-jar). The older A6/A7 HMI lacks 19 of them, hence AUDI_OLD.md.
+## How
 
-## Plan
+- The jar holds a copy-in-function of `de.audi.tghu.settings.hmi.Activator` (our own source). It
+  returns a subclass of the factory's `SettingsScreenFactory`, or the factory's own if ours fails.
+  The idea is kamgurgul's (mib2q-carplay, GPL-3.0). That mod replaces the *Connectivity*
+  activator, this one the *Settings* activator, so both fit on one unit.
+- Screen 1100040 (MMI settings) is built by the factory, then our rows are added before it is ever
+  shown: one entry row and a hidden pool. Opening hides the factory rows and shows ours; closing
+  puts them back as the car wants them by then. Nothing is added or removed while on screen.
+- Row texts come from `getText` of our factory, for ids 1190000 and up.
+- Keys: 17 = press, 15 = Back. Both are used up by the row, Back including its release, so the car
+  doesn't leave the settings. The work runs afterwards on the HMI thread.
+- Any error in our part: the factory rows come back, our rows stay away until the next start.
+- Rear seat and cockpit (terminals other than 0) are untouched.
+- `Msd`, `Pages`, `Saver`, ... are the VW build's files under another package name, made at build
+  time, so there is one copy to maintain.
 
-1. `system/audi-evo/`: our own `Activator` + factory subclass, from kamgurgul's
-   (credited), adding one "Add-on settings" entry instead of fixed CarPlay rows.
-2. Rows from `.msd` via the shared `Msd`/`Pages` code (moved to `core/java`, after
-   the VW test so the tested build doesn't change).
-3. Coexistence: kamgurgul's jar replaces the same Activator. If both are installed
-   only one loads, the same collision as on VW. So either his settings move to an
-   `.msd` (examples/kamgurgul-mib2q-carplay.msd) or our installer refuses while his
-   patched Activator is present, and says why.
-4. Build pins the K3346 Activator and factory class hashes, as the VW build pins
-   `AbstractViewHandler`; converted with luka-dev/jxe2jar only.
+## Install
 
-## Needed
+These units' `lsd.sh` loads every jar in `lsd/jars/`. Installing copies one file there and
+uninstalling removes it; `lsd.sh` is never edited. The installer refuses when another jar holds the
+same Activator. There is no checksum program on these units: the copy is compared by size and line.
 
-- A tester with K3346 (or another evo train) and SSH, after the VW result.
-- kamgurgul's answer to issue 3: one shared Activator is far better than two
-  competing ones.
+## Build
+
+    tools/fetch_asm.sh
+    system/audi/build.sh p5089 <converted lsd.jar of P5089> <work>/p5089
+    system/audi/build.sh k3346 <converted lsd.jar of K3346> <work>/k3346
+    tools/package_audi.sh <work>            # build/sd_audi
+    tests/test_audi_sd.sh                   # in the unit_sim image, see its header
+
+The build stops when the factory classes aren't the ones this was written against. Convert with
+luka-dev/jxe2jar; no firmware files in the repository.
+
+## Only a car can show
+
+Drawing of the rows, the cursor after opening and closing, the hint line, scrolling of long lists,
+and long texts.
+
+## Not covered
+
+MHI2Q and other AUG22 trains (each needs its hashes checked and a line in CARS and TRAINS), and the
+AU57x cars (AUDI_OLD.md).

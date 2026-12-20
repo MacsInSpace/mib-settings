@@ -11,8 +11,8 @@ current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
-- [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 / A3 front-end plan.
-- [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the MHI2Q / A4 B9 front-end plan.
+- [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 front-end plan.
+- [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the A3 8V (P5089) and A4 B9 generation (K3346) front-end, test build, not yet tried in a car.
 - [docs/SAVING.md](docs/SAVING.md): how the page will save (phase 3 research).
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
@@ -40,7 +40,7 @@ placeholder icon.
 |---|---|
 | ![Cluster map page](docs/img/4-cluster-map-p1.png) | ![Choice](docs/img/5-choice-readonly.png) |
 
-**Older Audi MMI: A6/A7 C7.5, A3 8V (800x480)**
+**Older Audi MMI: A6/A7 C7.5 (800x480)**
 
 | Setup MMI > Add-on settings | An app's page |
 |---|---|
@@ -75,7 +75,7 @@ see the comments at the top of `tests/*.sh`.
 apps/        (1) one .msd per app
 core/sh/     mset.sh: the setter for the unit (check -> back up -> write -> read back)
 system/vw/   (2) VW page: src/, patcher/, buildtools/, test/, sd/ (installer, final/, GEM/)
-system/...   audi-evo/, audi-old/ (planned)
+system/...   audi/ (A3 P5089, A4 B9 K3346: test build), audi-old/ (planned)
 tools/       msd.py, package_vw.sh, make_metainfo.py, fetch_asm.sh
 third_party/ asm (fetched), mib2-toolbox (signed metainfo2 header, MIT)
 tests/
