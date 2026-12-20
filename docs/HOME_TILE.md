@@ -1,9 +1,19 @@
 # HOME screen tile (VW)
 
-Status: built 2026-12-08, host-tested, first car test next. Icon: rocket in a circle
-(`system/vw/sd/icons/tile.svg` -> `tile.png`, installed as `lsd/mibsettings/tile.png`).
-The App-Connect entry stays for this test (a way in if the tap fails); it goes once the
-tile is proven.
+Status: first car test Dec 2026 (owner's Golf, P4521): the tile shows on HOME and a tap
+opens the page. Two faults, both fixed and host-tested, retest next:
+- **Blank tile:** `StaticImageUI` paints a skin `Image` and never reads `get_imageFile`.
+  The icon now has its own painter (`TileIconUI`), which loads the PNG by its path.
+- **App-Connect list flashed before the page:** the desktop starts the transition before it
+  activates the screen, and the page only opened on activate. It is now up before the
+  switch, and on Back it stays up until the switch to HOME is over.
+
+Icon: rocket in a circle (`system/vw/sd/icons/tile.svg` -> `tile.png`, installed as
+`lsd/mibsettings/tile.png`). The App-Connect entry stays until the tile is proven.
+
+The retest's log should show `PAGE_EARLY` before `SCREENS_ENTERED_SMI`, then
+`HOME_TILE_ICON_LOADED 256x256` and `HOME_TILE_ICON_DRAWN`. `HOME_TILE_ICON_LOAD_FAILED`
+gives the reason if the tile is still blank.
 
 What the first car test must show (`/tmp/mib-settings-ui.log`):
 - `HOME_TILE_SEED` (the stock tile's widget tree, to make the icon exact) and

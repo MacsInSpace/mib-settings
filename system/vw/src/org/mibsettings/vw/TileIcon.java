@@ -7,7 +7,7 @@ package org.mibsettings.vw;
 import de.vw.mib.widgets.StaticImage;
 import de.vw.mib.widgets.models.CommonImageModel;
 
-/** The HOME tile's icon: a stock image widget that loads our PNG (<HMI dir>/lsd/mibsettings/tile.png). */
+/** The HOME tile's icon (<HMI dir>/lsd/mibsettings/tile.png): a stock image widget, painted by TileIconUI. */
 final class TileIcon extends StaticImage implements CommonImageModel {
     private final String file;
 

@@ -50,6 +50,8 @@ public final class TestUi {
         pageOffSwitch();
         manyApps();
         homeTile();
+        openFromTile();
+        tileIcon();
         System.out.println("UI_HOST_PASS " + checks);
     }
 
@@ -518,6 +520,112 @@ public final class TestUi {
         check(MenuHook.tileOf((de.vw.mib.view.internal.AbstractViewHandler) h2) == null && grid.getChildren() == tiles,
                 "Page off: no tile");
         MenuHook.resetForTest();
+    }
+
+    static void request(boolean on) throws Exception {
+        java.lang.reflect.Field f = Screens.class.getDeclaredField("openRequested");
+        f.setAccessible(true);
+        f.setBoolean(null, on);
+    }
+
+    /** Opened from the tile: the page is up before the screen is activated (no App-Connect list in between). */
+    static void openFromTile() throws Exception {
+        hookEnv("from-tile", 0);
+        Tree t = tree("SMI_SETUP_MAIN", 1280, 640, true);
+        Object handler = HostRuntime.createdHandler(t.view);
+        request(true);
+        start(handler);
+        SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+        check(page != null && page.isPageVisible(), "tile: page up right after init, before activate");
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "activate");
+        check(page.isPageVisible() && !Screens.openPending() && readLog().indexOf("PAGE_OPEN_FROM_TILE") >= 0,
+                "tile: page still up after activate, request used once");
+        page.action(SettingsPage.ACTION_BACK);
+        check(!page.isPageVisible(), "Back: page gone once the switch is over, also when it fails");
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "activate");
+        check(!page.isPageVisible(), "shown the normal way: App-Connect list first");
+        // a screen that is already built
+        MenuHook.openEarly(handler);
+        check(page.isPageVisible(), "already built screen: page up before the switch");
+        MenuHook.hidePages(true);
+        check(!page.isPageVisible(), "failed switch: page down again");
+        MenuHook.openEarly(null);
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "deinit");
+        MenuHook.resetForTest();
+    }
+
+    /** The icon's own painter: loads the file by its full path, draws it fitted, survives errors. */
+    static void tileIcon() throws Exception {
+        final java.util.List<String> calls = new java.util.ArrayList<String>();
+        final Object[] listener = new Object[1];
+        java.lang.reflect.Field f = Class.forName("de.vw.mib.widgets.internal.ServiceManager").getDeclaredField("imageManager");
+        f.setAccessible(true);
+        Object before = f.get(null);
+        ClassLoader cl = TestUi.class.getClassLoader();
+        f.set(null, java.lang.reflect.Proxy.newProxyInstance(cl, new Class<?>[] {f.getType()}, (p, m, a) -> {
+            if (m.getName().equals("getImageFromResource")) {
+                calls.add("load " + ((org.dsi.ifc.global.ResourceLocator) a[0]).getUrl());
+                listener[0] = a[1];
+            }
+            return HostRuntime.defaultValue(m.getReturnType());
+        }));
+        final java.util.List<String> draws = java.util.Collections.synchronizedList(new java.util.ArrayList<String>());
+        final Object drawable = java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[] {de.vw.mib.graphics.drawable.image.ImageDrawable.class}, (p, m, a) -> {
+                    draws.add(m.getName() + (a != null && a[0] instanceof Integer ? "=" + a[0] : ""));
+                    return HostRuntime.defaultValue(m.getReturnType());
+                });
+        final Object manager = java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[] {de.vw.mib.graphics.drawable.DrawableManager.class},
+                (p, m, a) -> m.getName().equals("createImageDrawable") ? drawable
+                        : HostRuntime.defaultValue(m.getReturnType()));
+        de.vw.mib.graphics.Graphics3D g = (de.vw.mib.graphics.Graphics3D) java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[] {de.vw.mib.graphics.Graphics3D.class},
+                (p, m, a) -> m.getName().equals("getDrawableManager") ? manager
+                        : HostRuntime.defaultValue(m.getReturnType()));
+        try {
+            TileIconUI.settleMs = 0L;
+            String path = "/x/lsd/mibsettings/tile.png";
+            TileIcon icon = new TileIcon(path);
+            TileIconUI ui = new TileIconUI(path);
+            icon.setUI(ui);
+            ui.setWidget(icon);
+            icon.set_colorEnabled(false);
+            icon.set_width(120);
+            icon.set_height(96);
+            ui.paint(g, null, icon, null, null, 1f);
+            ui.paint(g, null, icon, null, null, 1f);
+            check(calls.size() == 1 && calls.get(0).equals("load " + path), "icon file asked for once, by path: " + calls);
+            check(draws.isEmpty(), "nothing drawn before it is loaded");
+            ((de.vw.mib.graphics.image.ImageLoadingListener) listener[0]).imageAvailable(null,
+                    new de.vw.mib.graphics.image.BufferImage(1L, java.nio.ByteBuffer.allocateDirect(256 * 256 * 4), 0, 256, 256));
+            ui.paint(g, null, icon, null, null, 1f);
+            check(draws.contains("draw") && draws.contains("setDestinationWidth=96") && draws.contains("setDestinationX=12")
+                    && draws.contains("setSourceWidth=256"), "icon drawn, fitted and centred: " + draws);
+            check(readLog().indexOf("HOME_TILE_ICON_DRAWN") >= 0, "drawn: logged");
+
+            TileIconUI bad = new TileIconUI("/missing.png");
+            bad.setWidget(icon);
+            bad.paint(g, null, icon, null, null, 1f);
+            ((de.vw.mib.graphics.image.ImageLoadingListener) listener[0]).imageError(null, new java.io.IOException("gone"));
+            int asked = calls.size();
+            bad.paint(g, null, icon, null, null, 1f);
+            check(calls.size() == asked && readLog().indexOf("HOME_TILE_ICON_LOAD_FAILED try 1") >= 0,
+                    "failed load: logged, not asked again at once");
+            TileIconUI broken = new TileIconUI(path);
+            broken.setWidget(icon);
+            broken.paint(null, null, icon, null, null, 1f);
+            ((de.vw.mib.graphics.image.ImageLoadingListener) listener[0]).imageAvailable(null,
+                    new de.vw.mib.graphics.image.BufferImage(2L, java.nio.ByteBuffer.allocateDirect(64), 0, 4, 4));
+            broken.paint(null, null, icon, null, null, 1f);
+            check(readLog().indexOf("HOME_TILE_ICON_PAINT_FAILED") >= 0, "a paint error stays inside");
+        } finally {
+            TileIconUI.settleMs = 400L;
+            f.set(null, before);
+        }
     }
 
     static void noAppsDir() throws Exception {

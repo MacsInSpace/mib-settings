@@ -118,6 +118,8 @@ final class SettingsPage {
     private int activeRow = -1;
     private String noteText = "";
     private boolean attached;
+    /** Back to HOME is on its way; the page is still up. */
+    private boolean leaving;
 
     SettingsPage(ViewModel target, Pages source) throws Exception {
         view = target;
@@ -419,7 +421,10 @@ final class SettingsPage {
             return;
         }
         closePopup();
-        page.set_visible(false);
+        leaving = false;
+        if (!Screens.openPending()) {
+            page.set_visible(false);
+        }
         stockList.set_height(stockHeight);
         fill();
         ((WidgetListModel) stockList).validateList();
@@ -647,6 +652,7 @@ final class SettingsPage {
     void action(int action) {
         try {
             if (action == ACTION_OPEN) {
+                leaving = false;
                 noteText = "";
                 pages.reload();
                 fill();
@@ -665,10 +671,13 @@ final class SettingsPage {
                     page.repaint();
                     UiLog.log("PAGE_UP");
                 } else {
-                    page.set_visible(false);
                     UiLog.log("PAGE_CLOSE");
-                    // opened from the HOME tile: back to HOME, not to the App-Connect settings list
-                    Screens.backToHome();
+                    // opened from the HOME tile: back to HOME, not to the App-Connect settings list. The page then
+                    // stays up until the switch is done (Screens hides it then).
+                    leaving = true;
+                    if (!Screens.backToHome()) {
+                        hide();
+                    }
                 }
             } else if (action == ACTION_DISMISS) {
                 closePopup();
@@ -957,6 +966,29 @@ final class SettingsPage {
 
     static ButtonModel findButtonOf(WidgetModel root) {
         return findButton(root);
+    }
+
+    /** HOME tile: shown before the screen switch starts, so the App-Connect list under it is never seen. */
+    void showEarly() {
+        leaving = false;
+        page.set_visible(true);
+        UiLog.log("PAGE_EARLY");
+    }
+
+    /** The switch back to HOME is over: the page must not be up the next time App-Connect settings is shown. */
+    void hideIfLeaving() {
+        if (attached && leaving) {
+            leaving = false;
+            page.set_visible(false);
+        }
+    }
+
+    /** The switch from the tile failed: undo showEarly. */
+    void hide() {
+        leaving = false;
+        if (attached) {
+            page.set_visible(false);
+        }
     }
 
     /** Opened from the HOME tile (MenuHook.refresh after the switch): straight to the page. */

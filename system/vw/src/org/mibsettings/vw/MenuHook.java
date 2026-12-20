@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.Enumeration;
 import java.util.Hashtable;
 
 /**
@@ -112,9 +113,33 @@ public final class MenuHook {
             SettingsPage page = new SettingsPage(view, new Pages(apps));
             page.attach();
             PAGES.put(handler, page);
+            if (Screens.openPending()) {
+                page.showEarly();
+            }
             UiLog.log("ATTACH_MS", String.valueOf(System.currentTimeMillis() - started));
         } catch (Throwable error) {
             UiLog.log("ATTACH_FAILED view stays factory:", error);
+        }
+    }
+
+    /** Screens, before it switches to a settings screen that is already built: our page covers it from the start. */
+    static void openEarly(Object handler) {
+        SettingsPage page = handler == null ? null : (SettingsPage) PAGES.get(handler);
+        if (page != null) {
+            page.showEarly();
+        }
+    }
+
+    /** After a switch: pages still up from a Back to HOME go (all = also one put up for a switch that failed). */
+    static void hidePages(boolean all) {
+        Enumeration pages = PAGES.elements();
+        while (pages.hasMoreElements()) {
+            SettingsPage page = (SettingsPage) pages.nextElement();
+            if (all) {
+                page.hide();
+            } else {
+                page.hideIfLeaving();
+            }
         }
     }
 

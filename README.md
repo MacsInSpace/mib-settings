@@ -6,7 +6,7 @@ unit to see and change them, as a native page in the factory menus.
 
 Status: **first test build.** VW `MHI2_ER_VWG13_P4521` (MU1367, 1280x640), read-only:
 App-Connect > Settings > "Add-on settings" shows the registered apps and their
-current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the read-only page opens in App-Connect > Settings and shows the cluster map's settings. Since then: one scrolling list instead of 4-row parts, and a green menu Page off / Page on switch; retest pending. Next: its own HOME tile instead of the App-Connect entry.
+current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the read-only page opens in App-Connect > Settings and shows the cluster map's settings. Since then: one scrolling list instead of 4-row parts, and a green menu Page off / Page on switch; saving; and a HOME tile, which opened the page in its first car test. Its blank icon and a flash of the App-Connect list are fixed, retest pending.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.

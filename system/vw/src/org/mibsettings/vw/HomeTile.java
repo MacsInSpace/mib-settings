@@ -23,7 +23,6 @@ import de.vw.mib.widgets.models.TemplateListModel;
 import de.vw.mib.widgets.models.TextAreaModel;
 import de.vw.mib.widgets.models.ViewModel;
 import de.vw.mib.widgets.models.WidgetModel;
-import de.vw.mib.widgets.ui.StaticImageUI;
 import java.util.Vector;
 
 /**
@@ -204,7 +203,7 @@ final class HomeTile {
             }
         }
         TileIcon icon = new TileIcon(iconFile);
-        StaticImageUI ui = new StaticImageUI();
+        TileIconUI ui = new TileIconUI(iconFile);
         icon.setUI(ui);
         ui.setWidget(icon);
         icon.set_name("MSET_TILE_ICON");
@@ -213,6 +212,7 @@ final class HomeTile {
         icon.set_visible(true);
         icon.set_availableInVariant(true);
         icon.set_alpha(255);
+        icon.set_colorEnabled(false);
         if (best != null) {
             icon.set_x(best.get_x());
             icon.set_y(best.get_y());

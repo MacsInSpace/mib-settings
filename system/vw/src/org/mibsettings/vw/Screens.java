@@ -70,6 +70,7 @@ final class Screens {
                 } catch (Throwable error) {
                     openRequested = false;
                     UiLog.log("SCREENS_OPEN_FAILED", error);
+                    MenuHook.hidePages(true);
                 }
             }
         });
@@ -94,8 +95,17 @@ final class Screens {
         home = f.match;
         homePath = f.path;
         openRequested = true;
+        // the desktop starts the transition before it activates the screen: our page has to be up before that, or the
+        // App-Connect list shows for a moment (first car test, Dec 2026). A screen built by the switch itself gets
+        // the page in MenuHook.attach.
+        MenuHook.openEarly(smi.getViewHandler());
         enter(homePath, home, smi);
         UiLog.log("SCREENS_ENTERED_SMI");
+    }
+
+    /** A tile tap is on its way to the App-Connect settings screen. */
+    static boolean openPending() {
+        return openRequested;
     }
 
     /** MenuHook.refresh on the App-Connect settings screen: true once after a tile tap (the page opens itself). */
@@ -126,7 +136,15 @@ final class Screens {
                     UiLog.log("SCREENS_BACK_HOME");
                 } catch (Throwable error) {
                     UiLog.log("SCREENS_BACK_HOME_FAILED", error);
+                    MenuHook.hidePages(false);
+                    return;
                 }
+                // the old screen is still drawn while the transition runs
+                afterTransition(new Runnable() {
+                    public void run() {
+                        MenuHook.hidePages(false);
+                    }
+                });
             }
         });
         return true;
@@ -150,7 +168,28 @@ final class Screens {
         }
     }
 
-    private static void later(Runnable r) {
+    private static final long TRANSITION_MS = 1500L;
+
+    private static void afterTransition(final Runnable r) {
+        if (inlineForTest) {
+            r.run();
+            return;
+        }
+        Thread timer = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    Thread.sleep(TRANSITION_MS);
+                } catch (InterruptedException ignored) {
+                    // now, then
+                }
+                later(r);
+            }
+        }, "MibSettingsBack");
+        timer.setDaemon(true);
+        timer.start();
+    }
+
+    static void later(Runnable r) {
         if (!inlineForTest && de.vw.mib.widgets.internal.ServiceManager.eventDispatcher != null) {
             de.vw.mib.widgets.internal.ServiceManager.eventDispatcher.invoke(r);
         } else {
