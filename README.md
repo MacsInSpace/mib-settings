@@ -17,6 +17,8 @@ current values, and saves nothing. Car-tested on 8 Dec 2026 (Golf, P4521_2): the
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW), next.
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
   traps learned on real cars (J9, converters, lsd.sh, the unit's shell, mounts, power).
+- [CONTRACT.md](CONTRACT.md): **for mod authors**: how mods share the settings page hook and
+  the cockpit window (draft).
 - [docs/ADD_YOUR_APP.md](docs/ADD_YOUR_APP.md): **for app authors**: register your settings.
 - [spec/MSD.md](spec/MSD.md): the settings definition format.
 - [examples/](examples): chrzanowy's, tomasz's and kamgurgul's options as definitions
