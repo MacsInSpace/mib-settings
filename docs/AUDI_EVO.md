@@ -1,6 +1,8 @@
 # Newer Audi front-end (A3 8V AU37x, A4 B9 generation AUG22)
 
-Status: test build, 2026-12-20. Host tests pass for both firmwares; **not tried in a car yet**.
+Status: test build, 2026-12-20. Host tests pass for both firmwares. **In the car (December 2026):** the
+"Add-on settings" row shows in MMI settings and opens the registered apps and their groups. A save that
+survives a restart, and Back to the factory menu, are still to be confirmed in a car.
 Source: `system/audi/`. Firmwares: `system/audi/CARS` (P5089, K3346). Others are refused.
 
 ## What it does

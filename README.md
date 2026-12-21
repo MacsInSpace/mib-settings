@@ -15,7 +15,7 @@ saving included.
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
 - [docs/AUDI_OLD.md](docs/AUDI_OLD.md): the A6/A7 C7.5 front-end plan.
-- [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the A3 8V (P5089) and A4 B9 generation (K3346) front-end, test build, not yet tried in a car.
+- [docs/AUDI_EVO.md](docs/AUDI_EVO.md): the A3 8V (P5089) and A4 B9 generation (K3346) front-end, test build; the menu opens in both cars (December 2026), saving there not yet confirmed.
 - [docs/SAVING.md](docs/SAVING.md): how the page saves, and why that way.
 - [docs/HOME_TILE.md](docs/HOME_TILE.md): the HOME screen tile (VW).
 - [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md): **for anyone modding MIB2 High**: rules and
