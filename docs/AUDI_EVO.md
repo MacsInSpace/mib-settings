@@ -1,8 +1,8 @@
 # Newer Audi front-end (A3 8V AU37x, A4 B9 generation AUG22)
 
-Status: test build, 2026-12-20. Host tests pass for both firmwares. **In the car (December 2026):** the
-"Add-on settings" row shows in MMI settings and opens the registered apps and their groups. A save that
-survives a restart, and Back to the factory menu, are still to be confirmed in a car.
+Status: test build, 2026-12-20. Host tests pass for both firmwares. **In the car (December 2026, both firmwares):**
+the "Add-on settings" row shows in MMI settings and opens the registered apps and their groups, a saved
+setting is kept after a restart, and Back returns to the factory menu.
 Source: `system/audi/`. Firmwares: `system/audi/CARS` (P5089, K3346). Others are refused.
 
 ## What it does
@@ -48,7 +48,7 @@ same Activator. There is no checksum program on these units: the copy is compare
 The build stops when the factory classes aren't the ones this was written against. Convert with
 luka-dev/jxe2jar; no firmware files in the repository.
 
-## Only a car can show
+## Not yet looked at in a car
 
 Drawing of the rows, the cursor after opening and closing, the hint line, scrolling of long lists,
 and long texts.
