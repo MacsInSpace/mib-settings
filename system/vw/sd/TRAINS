@@ -4,3 +4,11 @@ MHI2_ER_VWG13_P4521
 # bytes as P4521's; RefCheck, Verify and the host tests pass against its lsd.jxe;
 # lsd.sh differs only in two debug-jar version strings. Not car-tested yet.
 MHI2_ER_SKG13_P4526
+# Same factory AbstractViewHandler code as P4521 (code fingerprints, 2026-12-22), 1280x640
+# like it (lsd.sh ScreenRes=3); RefCheck, Verify and the host tests pass against each
+# train's own lsd.jxe. Not car-tested yet.
+MHI2_ER_SKG13_P4518
+MHI2_CN_VW48x_P0841
+MHI2_CN_VW48x_P1102
+# Not listed although their code is the same: the SEAT trains (K4522, P4193, P4517, P4709),
+# whose 8" 800x480 screen this 1280x640 page does not fit yet.

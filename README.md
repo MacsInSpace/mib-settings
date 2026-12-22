@@ -11,6 +11,15 @@ its icon show. Since then the page has its own screen (nothing in App-Connect > 
 used or changed) and the icon is drawn like the factory ones; tested on the Golf (P4521) on 20 Dec 2026,
 saving included.
 
+Trains (`system/*/sd/TRAINS`; a train not listed is refused):
+
+| | Car-tested | Same factory code, host-tested only |
+|---|---|---|
+| VW / Skoda (1280x640) | Golf `MHI2_ER_VWG13_P4521` | Skoda `MHI2_ER_SKG13_P4526`, `MHI2_ER_SKG13_P4518`; China `MHI2_CN_VW48x_P0841`, `MHI2_CN_VW48x_P1102` |
+| Audi | A3 `MHI2_ER_AU37x_P5089`, A4 B9 `MHI2_ER_AUG22_K3346` | `MHI2_ER_AUG22_P3241`, `MHI2_US_AUG22_K3345`, `MHI2_US_AUG22_K3347` (A4 B9 build); `MHI2_US_AU37x_K5512`, `MHI2_US_AU37x_P5107` (A3 build) |
+
+The SEAT trains have the same code but an 8" 800x480 screen, which the VW page doesn't fit yet.
+
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.
 - [docs/DESIGN.md](docs/DESIGN.md): modules, registration, stores, write rules, phases.
