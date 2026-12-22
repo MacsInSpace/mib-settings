@@ -1,3 +1,10 @@
 # train, then the jar made for it (system/audi/CARS)
 MHI2_ER_AU37x_P5089 MibSettings-p5089.jar
 MHI2_ER_AUG22_K3346 MibSettings-k3346.jar
+# Same factory settings classes as the train above them (code fingerprints, 2026-12-22);
+# RefCheck, Verify and the host tests pass against each train's own lsd.jxe. Not car-tested yet.
+MHI2_ER_AUG22_P3241 MibSettings-k3346.jar
+MHI2_US_AUG22_K3345 MibSettings-k3346.jar
+MHI2_US_AUG22_K3347 MibSettings-k3346.jar
+MHI2_US_AU37x_K5512 MibSettings-p5089.jar
+MHI2_US_AU37x_P5107 MibSettings-p5089.jar
