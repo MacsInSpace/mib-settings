@@ -18,7 +18,7 @@ LSD_DIR=${MSET_TEST_APP:-/mnt/app}/eso/hmi/lsd
     echo "--- loaded by the running menu software (its command line)"
     # Only the Java line (it has lsd.jxe); a plain grep for the jar name matches the
     # grep's own command line and always says yes.
-    J9LINE=$(pidin arg 2>/dev/null | grep 'Xbootclasspath/a:/ifs/lsd[.]jxe')
+    J9LINE=$(pidin ar 2>/dev/null | grep 'Xbootclasspath/a:/ifs/lsd[.]jxe')
     if [ -z "$J9LINE" ]; then
         echo "MibSettings.jar loaded: unknown (no menu software line from pidin)"
     elif echo "$J9LINE" | grep -q 'MibSettings[.]jar'; then

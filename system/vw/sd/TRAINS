@@ -1,2 +1,6 @@
 # Trains this build was made and host-tested for (factory AbstractViewHandler pinned)
 MHI2_ER_VWG13_P4521
+# Skoda P4526 (Piotr K, 2026-12-22): AbstractViewHandler converts to the same
+# bytes as P4521's; RefCheck, Verify and the host tests pass against its lsd.jxe;
+# lsd.sh differs only in two debug-jar version strings. Not car-tested yet.
+MHI2_ER_SKG13_P4526
