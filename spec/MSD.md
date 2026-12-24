@@ -94,7 +94,9 @@ App property `remember PATH`: the app's own file of the owner's choices. After a
 next install keeps the choice. mib-cluster-map uses `gal_dualscreen.owner.conf`.
 `level`: `normal` | `advanced` (default `normal`).
 
-A value not in `values` / outside `limits` is shown as "other: VALUE" and is never
+A slider shows its stored number and offers the steps one and ten either side of it.
+Use a step of 1 when an installer may write any number: a value off the steps can be left, but not picked again.
+A value not in `values` / outside `limits` is shown as "other: VALUE" (a slider: the number) and is never
 rewritten unless the owner picks a new one.
 
 `run`: a path on the unit, or `card:FOLDER/FILE` for a script on the app's SD card.
@@ -148,7 +150,12 @@ lock and logs; the writer does the write.
 
 A setting in the app's `kv` store with a writer is indexed as `C` plus `W KEY PATH`:
 `mset.sh set` checks the value, takes the lock, runs `/bin/sh PATH KEY VALUE` and reads
-the value back from the store (the writer must write the KEY line). A setting with its
+the value back from the store (the writer must write the KEY line). A slider is indexed as
+`R` plus the same `W` line. The page waits up to 180 s for a setting with a writer (10 s for
+a plain one), so the writer may run the app's own installer. After that only `mset.sh` is
+stopped: a writer that takes long must send its output to a file, not to the page, and must
+be able to finish alone. Its last line is what the page shows after a failure. With this an
+app needs no `apply install` rows: they are shown grey, and owners read that as broken. A setting with its
 own store is still `X KEY`: `mset.sh` refuses to change it, and the page shows it.
 
 `fits KEY2` (on a choice): the page offers only the values listed, space-separated, in

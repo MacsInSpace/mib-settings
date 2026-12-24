@@ -231,13 +231,13 @@ def index(elems):
             out.append(f"X {e['name']} own-store")
         if t in ("switch", "tristate", "choice"):
             out.append(f"C {e['name']} {e['apply']} " + " ".join(e["values"]))
-            if e.get("writer") and not e.get("own"):
-                # the app's own setter does the write (mset.sh set_by_writer)
-                out.append(f"W {e['name']} {e['writer']}")
         elif t == "slider":
             lo, hi, st = e["limits"]
             out.append(f"R {e['name']} {e['apply']} {lo} {hi} {st}")
-        elif t == "info":
+        if t in ("switch", "tristate", "choice", "slider") and e.get("writer") and not e.get("own"):
+            # the app's own setter does the write (mset.sh set_by_writer)
+            out.append(f"W {e['name']} {e['writer']}")
+        if t == "info":
             out.append(f"I {e['name']}")
         elif t == "action":
             out.append(f"A {e['name']} {one(e, 'run')}")

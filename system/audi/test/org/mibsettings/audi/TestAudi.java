@@ -131,9 +131,28 @@ public final class TestAudi {
         return f.createScreen(AddonScreenFactory.MMI_SETTINGS, terminal);
     }
 
+    /**
+     * The setter's shell on this computer: the real mset.sh, but with a "sync" that does nothing (it flushes every
+     * disk here: 11 s during a backup, longer than a save may take) and its lock and log in the test's own folder,
+     * so that builds can run side by side. Saver gives the script a fixed environment, so it is set here.
+     */
+    static void hostShell(Path tmp) throws Exception {
+        Path bin = Files.createDirectories(tmp.resolve("hostbin"));
+        Path sync = bin.resolve("sync");
+        Path sh = bin.resolve("unit-sh");
+        Files.write(sync, "#!/bin/sh\nexit 0\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(sh, ("#!/bin/sh\nPATH=" + bin + ":$PATH MSET_LOCKDIR=" + bin + " MSET_LOG=" + bin
+                + "/mset.log exec /bin/sh \"$@\"\n").getBytes(StandardCharsets.UTF_8));
+        if (!sync.toFile().setExecutable(true) || !sh.toFile().setExecutable(true)) {
+            throw new IllegalStateException("cannot make the test shell executable");
+        }
+        Saver.shell = sh.toString();
+    }
+
     public static void main(String[] args) throws Exception {
         Path tmp = Files.createTempDirectory("mset-audi");
         UiLog.path = tmp.resolve("ui.log").toString();
+        hostShell(tmp);
         Path repo = Paths.get(System.getProperty("mset.repo"));
         Path root = tmp.resolve("mibsettings");
         Path apps = root.resolve("apps");

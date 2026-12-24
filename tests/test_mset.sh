@@ -146,12 +146,14 @@ app w-app
 store kv $T/store/w.conf
 C PIC connect std full 720p
 W PIC $T/writer.sh
+R TOP connect 0 300 5
+W TOP $T/writer.sh
 A hello $T/hello.sh
 A nothing $T/nothing.sh
 A absent $T/absent.sh
 A oncard card:NO_SUCH_APP_DIR/x.sh
 EOF
-echo "PIC=std" > "$T/store/w.conf"
+{ echo "PIC=std"; echo "TOP=52"; } > "$T/store/w.conf"
 cat > "$T/writer.sh" <<EOF
 #!/bin/sh
 # refuses 720p, as cluster-map's full_frame.sh does on a window it doesn't fit
@@ -171,7 +173,9 @@ EOF
 OUT=$(M set w-app PIC full); RC=$?
 [ $RC -eq 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && echo "$OUT" | grep -q 'next phone connection' && ok || bad "writer sets: $RC $OUT"
 OUT=$(M set w-app PIC 720p); RC=$?
-[ $RC -ne 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && echo "$OUT" | grep -q 'refused' && ok || bad "writer refusal kept: $RC $OUT"
+[ $RC -ne 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && [ "$(echo "$OUT" | tail -1)" = "FAILED: The window does not fit 720p. Nothing changed." ] && ok || bad "writer refusal kept, its reason last: $RC $OUT"
+OUT=$(M set w-app TOP 55); RC=$?
+[ $RC -eq 0 ] && grep -q '^TOP=55$' "$T/store/w.conf" && echo "$OUT" | grep -q 'writer: TOP=55' && ok || bad "a slider's writer runs: $RC $OUT"
 OUT=$(M set w-app PIC 1080p); RC=$?
 [ $RC -ne 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && ok || bad "value outside the index refused before the writer"
 OUT=$(M run w-app hello); RC=$?

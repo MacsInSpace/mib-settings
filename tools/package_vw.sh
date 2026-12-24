@@ -23,7 +23,11 @@ python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$R/build/idx" >/dev/nul
 cp "$R/apps/mib-cluster-map.msd" "$O/apps/"
 python3 "$R/tools/msd.py" "$R/apps/mib-cluster-map.msd" "$O/apps" >/dev/null || { echo "msd check failed"; exit 1; }
 cp "$R/core/sh/mset.sh" "$O/"
-mkdir -p "$O/icons" && cp "$R/system/vw/sd/icons/tile.png" "$O/icons/"
+mkdir -p "$O/icons" && cp "$R"/system/vw/sd/icons/*.png "$O/icons/"
+# every tile picture install.sh names is on the card (tile_skoda.png once wasn't)
+for i in $(grep -o 'tile[a-z_]*\.png' "$O/install.sh" | sort -u); do
+    [ -s "$O/icons/$i" ] || { echo "install.sh names icons/$i, which is not on the card"; exit 1; }
+done
 # Ready-made markers: move one up into MibSettings/ to change what the update does.
 M="$O/to uninstall, move this file up one folder"
 mkdir -p "$M"
