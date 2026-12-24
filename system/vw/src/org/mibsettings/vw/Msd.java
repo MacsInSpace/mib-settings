@@ -45,6 +45,8 @@ final class Msd {
         String apply = "reboot";
         /** choice: offer only the values listed in this key's stored value (the app's installer writes it) */
         String fits;
+        /** the app's own setter (mset.sh runs it): a save may take a while */
+        String writer;
         /** action: what mset.sh runs (the page only passes the action's id) */
         String run;
     }
@@ -352,6 +354,8 @@ final class Msd {
             item.needs = rest(t);
         } else if (name.equals("fits") && t.length == 2) {
             item.fits = t[1];
+        } else if (name.equals("writer") && t.length == 2) {
+            item.writer = t[1];
         } else if (name.equals("run") && t.length == 2) {
             item.run = t[1];
         } else if (name.equals("limits") && t.length == 4) {

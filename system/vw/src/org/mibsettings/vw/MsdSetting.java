@@ -13,7 +13,9 @@ final class MsdSetting extends Setting {
     static final String NO_SETTER = "Saving is not installed: install mib-settings again.";
     static final String BUSY = "Still saving the last change.";
     static final String SAVING = "Saving...";
+    static final String APPLYING = "Applying, this can take a minute. Leave the car on.";
     static final String RUNNING = "Running...";
+    private static final int[] WINDOW = new int[] {-5, -1, 0, 1, 5};
     private final Msd.App app;
     private final Msd.Item item;
     private final String[] values;
@@ -113,7 +115,11 @@ final class MsdSetting extends Setting {
             return "not installed";
         }
         String v = stored();
-        return v == null ? "not set" : new StringBuffer("other: ").append(v).toString();
+        if (v == null) {
+            return "not set";
+        }
+        // a number between two steps is still the number
+        return item.type.equals("slider") ? v : new StringBuffer("other: ").append(v).toString();
     }
 
     /** Why this setting can't be changed from the page at all; null when it can. */
@@ -159,10 +165,10 @@ final class MsdSetting extends Setting {
         if (i == current()) {
             return "";
         }
-        if (!Saver.start(app.id, item.key, values[i])) {
+        if (!Saver.start(app.id, item.key, values[i], item.writer != null)) {
             throw new IllegalStateException(BUSY);
         }
-        return SAVING;
+        return item.writer != null && item.apply.equals("reboot") ? APPLYING : SAVING;
     }
 
     String key() {
@@ -200,12 +206,14 @@ final class MsdSetting extends Setting {
         return (String) app.values.get(item.key);
     }
 
-    /** Up to MAX_CHOICES steps: min, max, the stored value and its neighbours, in order. */
+    /**
+     * Every step when they fit; otherwise the stored value with one and five steps either way (fewer at an end), so a
+     * long range is crossed in a few picks and still set exactly.
+     */
     static String[] sliderWindow(Msd.Item item, String stored) {
         int n = (item.max - item.min) / item.step + 1;
-        int max = SettingsPage.MAX_CHOICES;
         int[] pick;
-        if (n <= max) {
+        if (n <= SettingsPage.MAX_CHOICES) {
             pick = new int[n];
             for (int i = 0; i < n; i++) {
                 pick[i] = item.min + i * item.step;
@@ -215,7 +223,7 @@ final class MsdSetting extends Setting {
             try {
                 cur = Integer.parseInt(stored);
             } catch (Throwable ignored) {
-                // not a number: centre on min
+                // not a number: start at min
             }
             int ci = (cur - item.min) / item.step;
             if (ci < 0) {
@@ -224,19 +232,24 @@ final class MsdSetting extends Setting {
             if (ci > n - 1) {
                 ci = n - 1;
             }
-            int start = ci - (max - 2) / 2;
-            if (start < 1) {
-                start = 1;
+            int[] all = new int[WINDOW.length];
+            int count = 0;
+            for (int i = 0; i < WINDOW.length; i++) {
+                int at = ci + WINDOW[i];
+                if (at < 0) {
+                    at = 0;
+                }
+                if (at > n - 1) {
+                    at = n - 1;
+                }
+                if (count == 0 || all[count - 1] != at) {
+                    all[count++] = at;
+                }
             }
-            if (start + (max - 2) > n - 1) {
-                start = n - 1 - (max - 2);
+            pick = new int[count];
+            for (int i = 0; i < count; i++) {
+                pick[i] = item.min + all[i] * item.step;
             }
-            pick = new int[max];
-            pick[0] = item.min;
-            for (int i = 0; i < max - 2; i++) {
-                pick[i + 1] = item.min + (start + i) * item.step;
-            }
-            pick[max - 1] = item.min + (n - 1) * item.step;
         }
         String[] r = new String[pick.length];
         for (int i = 0; i < pick.length; i++) {

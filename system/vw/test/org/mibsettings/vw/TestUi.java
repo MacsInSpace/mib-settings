@@ -92,7 +92,7 @@ public final class TestUi {
     }
 
     static final String CONF = "# comment\nGAL_DUALSCREEN_ENABLE=1\n#GAL_PLAYER_DECODER=hw\nGAL_PLAYER_DECODER=sw\n"
-            + "GAL_SECONDARY_UI_THEME=7\nGAL_HOOK_LOG_MAX_MB=4\nGAL_VC_CONTEXT=70\n";
+            + "GAL_SECONDARY_UI_THEME=7\nGAL_HOOK_LOG_MAX_MB=4\nGAL_SECONDARY_DPI=138\nCLUSTERMAP_CARPLAY=1\n";
 
     /** apps dir with the cluster-map example pointed at a test store, plus N small apps. */
     static Path appsDir(String name, int extraApps, boolean installed) throws Exception {
@@ -138,10 +138,10 @@ public final class TestUi {
         check(all.length == 1, "broken.msd and notes.txt skipped: " + all.length);
         Msd.App a = all[0];
         check(a.id.equals("mib-cluster-map") && a.title.equals("Cluster map") && a.installed, "app block");
-        check(a.items.size() == 25, "rows for this Golf (A6/A7 groups left out, actions as rows): " + a.items.size());
-        check(a.groups.size() == 4 && a.groups.elementAt(0).equals("Map") && a.groups.elementAt(2).equals("Android Auto")
-                && a.groups.elementAt(3).equals("Help"), "groups for this car: " + a.groups);
-        check(((Msd.Item) a.items.elementAt(9)).key.equals("GAL_PLAYER_DECODER"), "file order kept");
+        check(a.items.size() == 39, "rows for this Golf (A6/A7 groups left out, actions as rows): " + a.items.size());
+        check(a.groups.size() == 5 && a.groups.elementAt(0).equals("Android Auto") && a.groups.elementAt(1).equals("CarPlay")
+                && a.groups.elementAt(4).equals("Help"), "groups for this car: " + a.groups);
+        check(((Msd.Item) a.items.elementAt(5)).key.equals("GAL_PLAYER_DECODER"), "file order kept");
         check(readLog().indexOf("FACTS_MISSING mib-cluster-map CLUSTERMAP_HAS") >= 0,
                 "no facts line (an older install): every row shown, logged");
         Msd.Item sw = (Msd.Item) a.items.elementAt(0);
@@ -162,9 +162,27 @@ public final class TestUi {
             threw = true;
         }
         check(threw, "select without a setter never saves");
-        Setting carplay = new MsdSetting(a, item(a, "CLUSTERMAP_CARPLAY"));
-        check(MsdSetting.INSTALL_TIME.equals(carplay.blocked(0)), "install-time setting: set on the card");
-        Setting info = new MsdSetting(a, item(a, "GAL_VC_CONTEXT"));
+        // an app may still have install-time and info rows; the cluster map has none
+        for (int i = 0; i < a.items.size(); i++) {
+            Msd.Item it = (Msd.Item) a.items.elementAt(i);
+            check(!it.apply.equals("install") && !it.type.equals("info"), "works from the page: " + it.key);
+        }
+        Msd.Item own = new Msd.Item();
+        own.type = "switch";
+        own.key = "CLUSTERMAP_CARPLAY";
+        own.values = new String[] {"1", "0"};
+        own.names = new String[] {"On", "Off"};
+        own.apply = "install";
+        check(MsdSetting.INSTALL_TIME.equals(new MsdSetting(a, own).blocked(0)), "install-time setting: set on the card");
+        check(item(a, "CLUSTERMAP_CARPLAY").writer.endsWith("/apply_setting.sh") && item(a, "GAL_SECONDARY_DPI").writer == null,
+                "the app's own setter is read");
+        Msd.Item inf = new Msd.Item();
+        inf.type = "info";
+        inf.key = "GAL_SECONDARY_DPI";
+        Setting info = new MsdSetting(a, inf);
+        MsdSetting dpi = new MsdSetting(a, item(a, "GAL_SECONDARY_DPI"));
+        check(dpi.valueText().equals("138") && dpi.count() == 5 && dpi.choice(0).equals("110") && dpi.choice(2).equals("135")
+                && dpi.choice(4).equals("160"), "a number between steps: shown as it is, steps around it");
         // an action is a row with one choice; without a setter it says so
         MsdSetting restart = new MsdSetting(a, item(a, "restart"));
         check(restart.isAction() && restart.count() == 1 && restart.current() == 0 && restart.valueText().equals("Start")
@@ -177,36 +195,36 @@ public final class TestUi {
         check(MsdSetting.fitting(pic, null, null)[0].length == 4, "fits: every value when the list is missing");
         check(MsdSetting.fitting(pic, "1080p", null)[0].length == 1, "fits: one value");
         check(new MsdSetting(a, pic).count() == 4, "fits: no list in this store, every size offered");
-        check(info.valueText().equals("70"), "info row shows the value: " + info.valueText());
+        check(info.valueText().equals("138"), "info row shows the value: " + info.valueText());
         // an A6/A7: its groups show
         Path v = tmp.resolve("version-a6.txt");
         write(v, "Current train = 'MHI2_ER_AU57x_P0901_1'\n");
         Msd.trainFile = v.toString();
         Msd.resetTrainForTest();
         Msd.App a6 = Msd.loadAll(apps.toFile())[0];
-        check(a6.items.size() == 51 && a6.groups.size() == 6, "A6/A7: every group: " + a6.items.size());
+        check(a6.items.size() == 65 && a6.groups.size() == 7, "A6/A7: every group: " + a6.items.size());
         check(Msd.matches("*_AU57x_*", "MHI2_ER_AU57x_P0901_1") && !Msd.matches("*_AU57x_*", "MHI2_ER_VWG13_P4521_2")
                 && Msd.matches("MHI2_*", "MHI2_") && !Msd.matches("MHI2", "MHI2_X"), "train patterns");
         Msd.trainFile = tmp.resolve("no-such-file").toString();
         Msd.resetTrainForTest();
-        check(Msd.loadAll(apps.toFile())[0].items.size() == 51, "train unknown: every setting shown");
+        check(Msd.loadAll(apps.toFile())[0].items.size() == 65, "train unknown: every setting shown");
         // facts: the installer found the arrows jar works here, nothing else; rows needing more are hidden
         Path factsStore = apps.getParent().getParent().getParent().resolve("store/gal_dualscreen.conf");
         String conf = new String(Files.readAllBytes(factsStore), StandardCharsets.UTF_8);
         write(factsStore, conf + "CLUSTERMAP_HAS=arrows\n");
         Msd.App few = Msd.loadAll(apps.toFile())[0];
-        check(few.items.size() == 46 && item(few, "CLUSTERMAP_KEEP_ARROWS").key.length() > 0,
-                "facts: CarPlay map, decoder and the 3 view insets hidden, arrows kept: " + few.items.size());
+        check(few.items.size() == 48 && item(few, "CLUSTERMAP_KEEP_ARROWS").key.length() > 0,
+                "facts: CarPlay, decoder, route map and the 3 view insets hidden, arrows kept: " + few.items.size());
         boolean gone = true;
         for (int i = 0; i < few.items.size(); i++) {
             String k = ((Msd.Item) few.items.elementAt(i)).key;
             gone &= !k.equals("GAL_PLAYER_DECODER") && !k.equals("CLUSTERMAP_CARPLAY") && !k.startsWith("view");
         }
-        check(gone && readLog().indexOf("FACTS mib-cluster-map hidden=5") >= 0, "facts: the right rows, logged");
-        write(factsStore, conf + "CLUSTERMAP_HAS=hwdecode arrows carplay insets\n");
-        check(Msd.loadAll(apps.toFile())[0].items.size() == 51, "facts: every word, every row");
+        check(gone && readLog().indexOf("FACTS mib-cluster-map hidden=17") >= 0, "facts: the right rows, logged");
+        write(factsStore, conf + "CLUSTERMAP_HAS=hwdecode arrows carplay insets routefix\n");
+        check(Msd.loadAll(apps.toFile())[0].items.size() == 65, "facts: every word, every row");
         write(factsStore, conf + "CLUSTERMAP_HAS=\n");
-        check(Msd.loadAll(apps.toFile())[0].items.size() == 45, "facts: an empty line hides every row that needs a word");
+        check(Msd.loadAll(apps.toFile())[0].items.size() == 47, "facts: an empty line hides every row that needs a word");
         write(factsStore, conf);
         golf();
         Path missing = appsDir("parser-missing", 0, false);
@@ -221,10 +239,13 @@ public final class TestUi {
         s.max = 10;
         s.step = 1;
         String[] w = MsdSetting.sliderWindow(s, "4");
-        check(w.length == 6 && w[0].equals("1") && w[5].equals("10") && java.util.Arrays.asList(w).contains("4"),
-                "slider window: " + java.util.Arrays.toString(w));
+        check(java.util.Arrays.asList(w).equals(java.util.Arrays.asList("1", "3", "4", "5", "9")),
+                "slider: one and five steps either way: " + java.util.Arrays.toString(w));
         w = MsdSetting.sliderWindow(s, "10");
-        check(w.length == 6 && w[5].equals("10") && w[4].equals("9"), "slider window at max: " + java.util.Arrays.toString(w));
+        check(java.util.Arrays.asList(w).equals(java.util.Arrays.asList("5", "9", "10")), "slider at max: "
+                + java.util.Arrays.toString(w));
+        w = MsdSetting.sliderWindow(s, null);
+        check(java.util.Arrays.asList(w).equals(java.util.Arrays.asList("1", "2", "6")), "slider not set: starts at min");
         s.max = 3;
         check(MsdSetting.sliderWindow(s, "x").length == 3, "short slider: every step");
     }
@@ -387,18 +408,18 @@ public final class TestUi {
 
         // 6 apps: one list, no parts, nothing to scroll
         installSetter(Path.of(MenuHook.appsDir));
-        check(page.isPageVisible() && page.rowValue(0).equals("25 settings"), "app list, first app: " + page.rowValue(0));
+        check(page.isPageVisible() && page.rowValue(0).equals("39 settings"), "app list, first app: " + page.rowValue(0));
         check(page.rowCount() == 6 && page.rowValue(5).equals("1 setting"), "all 6 apps in one list: " + page.rowCount());
         check(page.scrollLimit() <= 91, "6 rows: (almost) no scrolling: " + page.scrollLimit());
         // the cluster map app: its groups for this car
         page.action(SettingsPage.ACTION_ROW);
-        check(page.rowCount() == 4 && page.rowValue(0).equals("8 settings") && page.rowValue(3).equals("9 settings"),
+        check(page.rowCount() == 5 && page.rowValue(0).equals("15 settings") && page.rowValue(1).equals("7 settings"),
                 "groups: " + page.rowCount());
-        // Map: five rows (the last is the restart button), then Advanced (the view insets)
+        // Android Auto: eleven rows, then Advanced (the priority cap and the view insets)
         page.action(SettingsPage.ACTION_ROW);
-        check(page.rowCount() == 6 && page.rowValue(0).equals("On") && page.rowValue(1).equals("other: 7")
-                && page.rowValue(4).equals("Start") && page.rowValue(5).equals("3 settings"),
-                "Map group: " + page.rowValue(1));
+        check(page.rowCount() == 12 && page.rowValue(0).equals("On") && page.rowValue(1).equals("other: 7")
+                && page.rowValue(3).equals("Start") && page.rowValue(11).equals("4 settings"),
+                "Android Auto group: " + page.rowValue(1));
         // save: Day/night -> Always dark, through the installed mset.sh
         page.action(SettingsPage.ACTION_ROW + 1);
         check(page.isPopupVisible(), "row opens the choices");
@@ -412,7 +433,7 @@ public final class TestUi {
         check(page.noteText().startsWith("Saved. Reconnect the phone") && page.rowValue(1).equals("Always dark"),
                 "saved and shown: " + page.noteText() + " / " + page.rowValue(1));
         // the restart button runs the app's action through mset.sh run; on the host its script isn't there
-        page.action(SettingsPage.ACTION_ROW + 4);
+        page.action(SettingsPage.ACTION_ROW + 3);
         check(page.isPopupVisible(), "restart row opens its one choice");
         page.action(SettingsPage.ACTION_CHOICE);
         check(page.noteText().equals(MsdSetting.RUNNING), "running shown: " + page.noteText());
@@ -420,11 +441,6 @@ public final class TestUi {
         Saver.runPendingForTest();
         check(page.noteText().startsWith("Not done: restart: ") && page.noteText().indexOf("missing") > 0,
                 "action result shown: " + page.noteText());
-        // install-time setting (CarPlay map): no list, the note says where to change it, nothing written
-        String before = bytes(storeDir.resolve("gal_dualscreen.conf"));
-        page.action(SettingsPage.ACTION_ROW + 3);
-        check(!page.isPopupVisible() && page.noteText().equals(MsdSetting.INSTALL_TIME)
-                && bytes(storeDir.resolve("gal_dualscreen.conf")).equals(before), "install-time: says why: " + page.noteText());
         // the start picture is read by the player at each connection: can be changed
         page.action(SettingsPage.ACTION_ROW + 2);
         check(page.isPopupVisible(), "start picture can be changed here");
@@ -434,24 +450,36 @@ public final class TestUi {
         check(page.isPopupVisible(), "unused option slot ignored");
         page.action(SettingsPage.ACTION_DISMISS);
         check(!page.isPopupVisible(), "dismiss");
+        page.action(SettingsPage.ACTION_BACK);
+        check(page.rowCount() == 5, "back: up to the groups");
+        // CarPlay map: changed by the app's own setter; on the host it isn't there, and nothing is written
+        page.action(SettingsPage.ACTION_ROW + 1);
+        String before = bytes(storeDir.resolve("gal_dualscreen.conf"));
+        page.action(SettingsPage.ACTION_ROW);
+        check(page.isPopupVisible() && page.rowValue(0).equals("On"), "CarPlay map can be changed here");
+        page.action(SettingsPage.ACTION_CHOICE + 1);
+        check(page.noteText().equals(MsdSetting.APPLYING), "says it can take a while: " + page.noteText());
+        Saver.awaitForTest();
+        Saver.runPendingForTest();
+        check(page.noteText().indexOf("writer") > 0 && page.rowValue(0).equals("On")
+                && bytes(storeDir.resolve("gal_dualscreen.conf")).equals(before), "refused, nothing written: " + page.noteText());
         // Help: five normal rows then "Advanced"
         page.action(SettingsPage.ACTION_BACK);
-        check(page.rowCount() == 4, "back: up to the groups");
-        page.action(SettingsPage.ACTION_ROW + 3);
-        check(page.rowCount() == 6 && page.rowValue(5).equals("4 settings"), "Help: Advanced row last: " + page.rowCount());
+        page.action(SettingsPage.ACTION_ROW + 4);
+        check(page.rowCount() == 6 && page.rowValue(5).equals("2 settings"), "Help: Advanced row last: " + page.rowCount());
         page.action(SettingsPage.ACTION_ROW + 5);
-        check(page.rowCount() == 4 && page.rowValue(2).equals("70"), "advanced rows: " + page.rowValue(2));
+        check(page.rowCount() == 2 && page.rowValue(0).equals("4"), "advanced rows: " + page.rowValue(0));
         page.action(SettingsPage.ACTION_BACK);
         page.action(SettingsPage.ACTION_BACK);
         page.action(12345);
         page.action(SettingsPage.ACTION_BACK);
-        check(page.isPageVisible() && page.rowValue(0).equals("25 settings"), "back: up to the app list");
+        check(page.isPageVisible() && page.rowValue(0).equals("39 settings"), "back: up to the app list");
         page.action(SettingsPage.ACTION_BACK);
         check(page.isPageVisible(), "back on the first level: up until HOME has taken over");
         page.action(SettingsPage.ACTION_ROW);
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "activate");
-        check(page.isPageVisible() && page.rowCount() == 4, "covered and shown again: same level");
+        check(page.isPageVisible() && page.rowCount() == 5, "covered and shown again: same level");
 
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "deinit");
@@ -498,7 +526,7 @@ public final class TestUi {
         page.action(SettingsPage.ACTION_ROW + 23);
         check(page.rowValue(23 - 23).length() > 0 && page.rowValue(page.rowCount() - 1).equals("Part 2 of 2"), "second part");
         page.action(SettingsPage.ACTION_ROW + page.rowCount() - 1);
-        check(page.rowValue(0).equals("25 settings"), "More wraps to the first part");
+        check(page.rowValue(0).equals("39 settings"), "More wraps to the first part");
         MenuHook.resetForTest();
     }
 
@@ -726,7 +754,7 @@ public final class TestUi {
                 "first tap opens our screen, no visit anywhere before: " + readLog());
         Object ours = area.getCurrentViewHandler().getViewHandler();
         SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) ours);
-        check(page.isPageVisible() && page.rowValue(0).equals("25 settings"), "with the app list");
+        check(page.isPageVisible() && page.rowValue(0).equals("39 settings"), "with the app list");
         check(stage.getChildren().length == 1 && stage.getChildren()[0] == last[0], "and it is what the area shows");
         check(!homeSmart.isActive(), "HOME left");
         Screens.openSettingsFrom(home);

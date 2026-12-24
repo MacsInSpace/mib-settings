@@ -8,9 +8,11 @@
 # Android Auto map" makes that connection happen without unplugging.
 # The page also writes the owner's saved lines (gal_dualscreen.owner.conf) so the next
 # cluster-map install keeps the choice.
-# "apply install" = needs the installer: it adds or removes a jar or preload (CarPlay map,
-# route map, turn arrows), works out other lines (full frame), is fixed in the start-up
-# (full trace), or must change in hook and player together (frame acks). Shown read-only.
+# Settings that need more than their line changed name a "writer": the cluster map's own
+# apply_setting.sh, in the copy of its installer the unit keeps, so no card is needed. It
+# answers within a second for a file or a line, or runs the installer (CarPlay on or off and
+# its size, the route map, the turn arrows) and then asks for a restart. Nothing here is
+# "apply install": every row works from the page.
 #
 # The installer resolves every "auto" line to a real value in the installed file, so
 # on the unit these are plain choices.
@@ -29,6 +31,7 @@ app mib-cluster-map
     remember "/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf"
     facts    CLUSTERMAP_HAS
 
+# routefix: the route-map patch can be added and taken out here (not where it is always on).
 # CLUSTERMAP_HAS: what the installer found on this unit (hwdecode: the unit's decoder is
 # known to work or is set; arrows: the turn-arrows jar works on this train; carplay: this
 # unit's CarPlay library is one the map knows; insets: the per-view map insets are set).
@@ -104,7 +107,7 @@ switch GAL_ACK_EVERY_FRAME
     on       1
     off      0
     default  0
-    apply    install
+    apply    connect
 
 choice GAL_PLAYER_PRIORITY_CAP
     label    "Player priority cap"
@@ -119,15 +122,18 @@ switch CLUSTERMAP_ADD_NAVIGNORE
     on       1
     off      0
     default  0
-    apply    install
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+    needs    routefix
 
 switch CLUSTERMAP_KEEP_ARROWS
     label    "Keep the turn arrows"
     on       1
     off      0
     default  0
-    apply    install
+    apply    reboot
     needs    arrows
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 # The green menu's view buttons: only with GAL_SECONDARY_LARGE_INSETS or _SPORT_INSETS set
 # (else the script says so and changes nothing).
@@ -157,46 +163,120 @@ switch CLUSTERMAP_CARPLAY
     on       1
     off      0
     default  1
-    apply    install
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
-# The installer sets these up for the iPhone, so they are read-only here; the green menu
-# (ClusterMapCarPlay) changes the first three and installs again. No defaults: unset, the
-# iPhone decides, and the installer's own choice differs by car (SEAT: card at the top).
+# Read when the iPhone connects. No defaults: the installer writes what this car uses now
+# (SEAT: card at the top).
 choice CLUSTERMAP_CARPLAY_VIEW
     label    "Show"
-    values   full map card
-    names    "Map and turn card" "Map only" "Turn card only"
-    apply    install
+    values   iphone full map card
+    names    "The iPhone decides" "Map and turn card" "Map only" "Turn card only"
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 choice CLUSTERMAP_CARPLAY_CARD_POSITION
     label    "Turn card"
     values   iphone left right top
     names    "The iPhone decides" "Left" "Right" "Top"
-    apply    install
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 switch CLUSTERMAP_CARPLAY_HIDE_NAV
     label    "Keep the map during a route"
     on       1
     off      0
-    apply    install
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
-switch CLUSTERMAP_CARPLAY_SPEEDLIMIT
+choice CLUSTERMAP_CARPLAY_SPEEDLIMIT
     label    "Speed limit"
-    on       yes
-    off      no
-    apply    install
+    values   iphone yes no
+    names    "The iPhone decides" "Show" "Hide"
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
-switch CLUSTERMAP_CARPLAY_COMPASS
+choice CLUSTERMAP_CARPLAY_COMPASS
     label    "Compass"
-    on       yes
-    off      no
-    apply    install
+    values   iphone yes no
+    names    "The iPhone decides" "Show" "Hide"
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
-switch CLUSTERMAP_CARPLAY_ETA
+choice CLUSTERMAP_CARPLAY_ETA
     label    "Arrival time"
-    on       yes
-    off      no
-    apply    install
+    values   iphone yes no
+    names    "The iPhone decides" "Show" "Hide"
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+# Size and position, one group for each phone, the same rows in the same order. The numbers are
+# how much of the picture the dials cover on each side: a larger number moves the map's middle,
+# and what the phone draws on it, away from that side.
+group "Android Auto: size and position"
+
+slider GAL_SECONDARY_DPI
+    label    "Size (DPI, larger = bigger)"
+    limits   60 300 5
+    apply    connect
+
+slider CLUSTERMAP_AA_TOP
+    label    "Space at the top"
+    limits   0 300 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_AA_BOTTOM
+    label    "Space at the bottom"
+    limits   0 300 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_AA_LEFT
+    label    "Space on the left"
+    limits   0 300 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_AA_RIGHT
+    label    "Space on the right"
+    limits   0 300 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+group "CarPlay: size and position"
+    needs    carplay
+
+# The iPhone draws everything smaller, and more map, on a display declared larger.
+slider CLUSTERMAP_CARPLAY_SCALE
+    label    "Size (percent, larger = smaller)"
+    limits   70 200 5
+    apply    reboot
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_CARPLAY_TOP
+    label    "Space at the top"
+    limits   0 500 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_CARPLAY_BOTTOM
+    label    "Space at the bottom"
+    limits   0 500 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_CARPLAY_LEFT
+    label    "Space on the left"
+    limits   0 500 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+slider CLUSTERMAP_CARPLAY_RIGHT
+    label    "Space on the right"
+    limits   0 500 5
+    apply    connect
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 group "A6/A7 keys"
     only     *_AU57x_*
@@ -426,13 +506,6 @@ switch GAL_DUALSCREEN_DEBUG
     on       1
     off      0
     default  0
-    apply    install
+    apply    connect
     level    advanced
 
-info GAL_VC_CONTEXT
-    label    "Cockpit context"
-    level    advanced
-
-info GAL_SECONDARY_FPS
-    label    "Declared frame rate"
-    level    advanced

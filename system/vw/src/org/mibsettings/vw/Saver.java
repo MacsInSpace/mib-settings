@@ -17,6 +17,11 @@ import java.io.InputStream;
  */
 final class Saver {
     static final long LIMIT_MS = 10000;
+    /**
+     * A setting with a writer: the app's own script may run its installer. Past the limit only mset.sh is stopped; the
+     * writer keeps its output in a file, so it goes on to its end.
+     */
+    static final long WRITER_LIMIT_MS = 180000;
     /** An action (an app's own script: restart, status, Save logs) may take longer than a save. */
     static final long RUN_LIMIT_MS = 120000;
     // the same PATH as the card scripts: awk, sed and friends live under /mnt/app/armle on these units
@@ -54,7 +59,7 @@ final class Saver {
     }
 
     /** Starts a save; false when one is running or saving is not installed. */
-    static boolean start(final String app, final String key, final String value) {
+    static boolean start(final String app, final String key, final String value, final boolean writer) {
         synchronized (LOCK) {
             if (busy || !available()) {
                 return false;
@@ -64,7 +69,7 @@ final class Saver {
         final String[] argv = new String[] {shell, mset, "set", app, key, value};
         worker = new Thread(new Runnable() {
             public void run() {
-                String[] result = execute(argv, LIMIT_MS);
+                String[] result = execute(argv, writer ? WRITER_LIMIT_MS : LIMIT_MS);
                 finish(key, value, result);
             }
         }, "mib-settings-save");
