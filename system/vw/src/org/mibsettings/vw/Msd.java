@@ -25,6 +25,8 @@ final class Msd {
         final Vector groups = new Vector();  // String, in file order, only groups with items for this car
         final java.util.Hashtable values = new java.util.Hashtable();
         boolean installed;
+        /** the stored key listing what this unit has (the app's installer writes it); items "needs" words in it */
+        String facts;
     }
 
     /** One element: switch, tristate, choice, slider, info, or action (a row with one choice that runs it). */
@@ -32,6 +34,8 @@ final class Msd {
         String group = "";
         boolean advanced;
         String[] only;
+        /** words that must all be in the app's facts value, or the row is hidden */
+        String[] needs;
         String type = "";
         String key = "";
         String label = "";
@@ -145,6 +149,56 @@ final class Msd {
         return false;
     }
 
+    /**
+     * Hides the rows whose "needs" words are not all in the app's facts value (what the app's installer found on this
+     * unit). No facts key, or nothing stored under it yet (an older install): every row stays, as with an unknown train.
+     */
+    static void applyFacts(App app) {
+        if (app.facts == null) {
+            return;
+        }
+        Object stored = app.values.get(app.facts);
+        if (stored == null) {
+            UiLog.log(new StringBuffer("FACTS_MISSING ").append(app.id).append(' ').append(app.facts).toString());
+            return;
+        }
+        String have = new StringBuffer(" ").append((String) stored).append(' ').toString();
+        Vector kept = new Vector();
+        Vector groups = new Vector();
+        int hidden = 0;
+        for (int i = 0; i < app.items.size(); i++) {
+            Item it = (Item) app.items.elementAt(i);
+            boolean ok = true;
+            for (int j = 0; it.needs != null && j < it.needs.length && ok; j++) {
+                ok = have.indexOf(new StringBuffer(" ").append(it.needs[j]).append(' ').toString()) >= 0;
+            }
+            if (ok) {
+                kept.addElement(it);
+                if (!groups.contains(it.group)) {
+                    groups.addElement(it.group);
+                }
+            } else {
+                hidden++;
+            }
+        }
+        app.items.removeAllElements();
+        for (int i = 0; i < kept.size(); i++) {
+            app.items.addElement(kept.elementAt(i));
+        }
+        // groups in file order, as parse() left them
+        Vector ordered = new Vector();
+        for (int i = 0; i < app.groups.size(); i++) {
+            if (groups.contains(app.groups.elementAt(i))) {
+                ordered.addElement(app.groups.elementAt(i));
+            }
+        }
+        app.groups.removeAllElements();
+        for (int i = 0; i < ordered.size(); i++) {
+            app.groups.addElement(ordered.elementAt(i));
+        }
+        UiLog.log(new StringBuffer("FACTS ").append(app.id).append(" hidden=").append(hidden).toString());
+    }
+
     /** Every *.msd in dir, sorted by file name; bad ones are skipped. */
     static App[] loadAll(File dir) {
         String[] files = dir.list();
@@ -160,6 +214,7 @@ final class Msd {
             try {
                 App app = parse(new File(dir, files[i]));
                 readStore(app);
+                applyFacts(app);
                 apps.addElement(app);
             } catch (Throwable error) {
                 UiLog.log(new StringBuffer("MSD_SKIPPED ").append(files[i]).toString(), error);
@@ -181,6 +236,7 @@ final class Msd {
         String group = "";
         boolean groupAdvanced = false;
         String[] groupOnly = null;
+        String[] groupNeeds = null;
         Vector all = new Vector();
         BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"));
         try {
@@ -204,6 +260,7 @@ final class Msd {
                         group = t[1];
                         groupAdvanced = false;
                         groupOnly = null;
+                        groupNeeds = null;
                         inGroup = true;
                     } else if (t[0].equals("app")) {
                         if (app.id.length() > 0) {
@@ -218,6 +275,7 @@ final class Msd {
                         item.group = group;
                         item.advanced = groupAdvanced;
                         item.only = groupOnly;
+                        item.needs = groupNeeds;
                         all.addElement(item);
                     }
                     continue;
@@ -227,6 +285,8 @@ final class Msd {
                         groupAdvanced = t[1].equals("advanced");
                     } else if (t[0].equals("only")) {
                         groupOnly = rest(t);
+                    } else if (t[0].equals("needs")) {
+                        groupNeeds = rest(t);
                     }
                     continue;
                 }
@@ -236,6 +296,8 @@ final class Msd {
                     } else if (t[0].equals("store") && t.length == 3) {
                         app.storeType = t[1];
                         app.store = t[2];
+                    } else if (t[0].equals("facts") && t.length == 2) {
+                        app.facts = t[1];
                     }
                 } else if (item != null) {
                     property(item, t, n);
@@ -286,6 +348,8 @@ final class Msd {
             item.advanced = t[1].equals("advanced");
         } else if (name.equals("only")) {
             item.only = rest(t);
+        } else if (name.equals("needs")) {
+            item.needs = rest(t);
         } else if (name.equals("fits") && t.length == 2) {
             item.fits = t[1];
         } else if (name.equals("run") && t.length == 2) {

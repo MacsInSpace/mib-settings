@@ -19,6 +19,9 @@ BAD = {
     "shell characters": HEAD + 'choice A\n    label "A"\n    values "1;reboot" 2\n',
     "relative writer": 'app x\n    title "X"\n    store kv "/mnt/app/x.conf"\n    writer "w.sh"\nswitch A\n    label "A"\n    on 1\n    off 0\n',
     "two apps": HEAD + 'app y\n',
+    "needs without facts": HEAD + 'switch A\n    label "A"\n    on 1\n    off 0\n    needs hw\n',
+    "needs with capitals": 'app x\n    title "X"\n    store kv "/mnt/app/x.conf"\n    facts X_HAS\nswitch A\n    label "A"\n    on 1\n    off 0\n    needs Hw\n',
+    "facts on a dir store": 'app x\n    title "X"\n    store dir "/mnt/app/x"\n    facts X_HAS\n',
 }
 
 

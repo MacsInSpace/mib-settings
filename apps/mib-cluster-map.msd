@@ -15,15 +15,25 @@
 # The installer resolves every "auto" line to a real value in the installed file, so
 # on the unit these are plain choices.
 #
+# Not here, green menu only: install, uninstall and the turn-arrows switch (they replace the
+# software this page runs in), the full porting collect (too long), the page ON switch.
+#
 # "only" hides a group on other cars: *_AU57x_* is the Audi A6/A7 C7.5 (K3663 and
 # friends), where the extra keys and the cockpit media screen exist.
 
 app mib-cluster-map
     title    "Cluster map"
-    version  "1.2.18"
+    version  "1.2.24"
     store    kv "/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.conf"
     remount  "/mnt/app"
     remember "/mnt/app/eso/lib/gal_dualscreen/gal_dualscreen.owner.conf"
+    facts    CLUSTERMAP_HAS
+
+# CLUSTERMAP_HAS: what the installer found on this unit (hwdecode: the unit's decoder is
+# known to work or is set; arrows: the turn-arrows jar works on this train; carplay: this
+# unit's CarPlay library is one the map knows; insets: the per-view map insets are set).
+# A row that "needs" a word is hidden without it. Installs before 1.2.24 don't write the
+# line: then every row shows.
 
 group "Map"
 
@@ -56,6 +66,7 @@ switch CLUSTERMAP_CARPLAY
     off      0
     default  1
     apply    install
+    needs    carplay
 
 # Changed settings count at the next phone connection; this makes one now (Android Auto
 # drops and comes back), for a wireless adapter that stays plugged in.
@@ -63,21 +74,27 @@ action restart
     label    "Restart the cluster map now"
     run      "/mnt/app/eso/lib/gal_dualscreen/soft_restart.sh"
 
+# The green menu's view buttons: only with GAL_SECONDARY_LARGE_INSETS or _SPORT_INSETS set
+# (else the script says so and changes nothing).
+action viewclassic
+    label    "Map insets: Classic view"
+    run      "card:ClusterMap/GEM/view_classic.sh"
+    level    advanced
+    needs    insets
+
+action viewlarge
+    label    "Map insets: Large view"
+    run      "card:ClusterMap/GEM/view_large.sh"
+    level    advanced
+    needs    insets
+
+action viewsport
+    label    "Map insets: Sport view"
+    run      "card:ClusterMap/GEM/view_sport.sh"
+    level    advanced
+    needs    insets
+
 group "Picture"
-
-choice GAL_PLAYER_DECODER
-    label    "Decoder"
-    values   sw hw
-    names    "Software" "Unit's decoder"
-    default  sw
-    apply    connect
-
-switch GAL_PLAYER_REASSERT
-    label    "Keep the phone's map"
-    on       1
-    off      0
-    default  0
-    apply    connect
 
 # The picture sizes this car can use: the installer lists them in CLUSTERMAP_PICTURE_FITS
 # from the cockpit window and the decoder; full_frame.sh writes the choice and checks it again.
@@ -88,6 +105,26 @@ choice CLUSTERMAP_PICTURE
     fits     CLUSTERMAP_PICTURE_FITS
     writer   "/mnt/app/eso/lib/gal_dualscreen/full_frame.sh"
     default  std
+    apply    connect
+
+choice GAL_PLAYER_DECODER
+    label    "Decoder"
+    values   sw hw
+    names    "Software" "Unit's decoder"
+    default  sw
+    apply    connect
+    needs    hwdecode
+
+# Reads only; the verdict is the last line, the details go to ClusterMap/logs/hw_check.txt.
+action hwcheck
+    label    "Hardware decoder check"
+    run      "card:ClusterMap/GEM/hw_check.sh"
+
+switch GAL_PLAYER_REASSERT
+    label    "Keep the phone's map"
+    on       1
+    off      0
+    default  0
     apply    connect
 
 switch GAL_ACK_EVERY_FRAME
@@ -105,7 +142,7 @@ choice GAL_PLAYER_PRIORITY_CAP
     apply    connect
     level    advanced
 
-group "Android Auto extras"
+group "Android Auto"
 
 switch CLUSTERMAP_ADD_NAVIGNORE
     label    "Keep the map during a route"
@@ -120,8 +157,9 @@ switch CLUSTERMAP_KEEP_ARROWS
     off      0
     default  0
     apply    install
+    needs    arrows
 
-group "Wheel keys"
+group "A6/A7 keys"
     only     *_AU57x_*
 
 choice CLUSTERMAP_WHEEL_KEYS
@@ -135,32 +173,29 @@ choice CLUSTERMAP_WHEEL_KEYS_NEXT
     label    "Voice key"
     values   0 140001
     names    "Stock (Siri)" "Next track"
-    default  0
+    default  140001
     apply    live
 
 choice CLUSTERMAP_WHEEL_KEYS_PREV
     label    "Nav-info key"
     values   0 40961
     names    "Stock" "Previous track"
-    default  0
+    default  40961
     apply    live
 
 switch CLUSTERMAP_WHEEL_KEYS_DOUBLE_NEXT
     label    "Voice key double tap = Siri"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
 
 switch CLUSTERMAP_WHEEL_KEYS_DOUBLE_PREV
     label    "Nav-info double tap = repeat"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
-
-group "TEL, CAR and RADIO keys"
-    only     *_AU57x_*
 
 choice CLUSTERMAP_TEL_KEY
     label    "TEL key"
@@ -173,7 +208,7 @@ choice CLUSTERMAP_TEL_KEY_LED
     label    "TEL light"
     values   0 any
     names    "Stock" "On with CarPlay / AA"
-    default  0
+    default  any
     apply    live
 
 switch CLUSTERMAP_TEL_KEY_PLAY
@@ -194,14 +229,14 @@ switch CLUSTERMAP_CAR_KEY_POPUP
     label    "Raise / lower banner"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
 
 switch CLUSTERMAP_CAR_KEY_FLASH
     label    "Raise / lower flash"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
 
 choice CLUSTERMAP_HEATER_KEY
@@ -215,10 +250,10 @@ switch CLUSTERMAP_HEATER_KEY_POPUP
     label    "Heater banner"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
 
-group "Media and calls"
+group "A6/A7 media and calls"
     only     *_AU57x_*
 
 switch CLUSTERMAP_MEDIA_TEXT_TAB
@@ -226,6 +261,13 @@ switch CLUSTERMAP_MEDIA_TEXT_TAB
     on       1
     off      0
     default  0
+    apply    live
+
+choice CLUSTERMAP_MEDIA_TEXT_FORMAT
+    label    "Tab text"
+    values   title artist_title
+    names    "Title" "Artist - Title"
+    default  title
     apply    live
 
 switch CLUSTERMAP_MEDIA_TEXT_ROWS
@@ -240,20 +282,6 @@ switch CLUSTERMAP_MEDIA_TEXT_HEADER
     on       1
     off      0
     default  0
-    apply    live
-
-switch CLUSTERMAP_CALL_LOG
-    label    "CarPlay calls"
-    on       1
-    off      0
-    default  0
-    apply    reboot
-
-choice CLUSTERMAP_MEDIA_TEXT_FORMAT
-    label    "Tab text"
-    values   title artist_title
-    names    "Title" "Artist - Title"
-    default  title
     apply    live
 
 switch CLUSTERMAP_MEDIA_TEXT_RADIO
@@ -295,8 +323,15 @@ switch CLUSTERMAP_MEDIA_TEXT_CASE
     label    "Capitals to title case"
     on       1
     off      0
-    default  0
+    default  1
     apply    live
+
+switch CLUSTERMAP_CALL_LOG
+    label    "CarPlay calls"
+    on       1
+    off      0
+    default  0
+    apply    reboot
 
 switch CLUSTERMAP_MEDIA_TEXT_CALL
     label    "Caller on the cockpit"
@@ -312,7 +347,21 @@ switch CLUSTERMAP_AUDIO_FIX
     default  0
     apply    live
 
-group "Logs"
+group "Help"
+
+action status
+    label    "Status and compatibility check"
+    run      "card:ClusterMap/GEM/status.sh"
+
+action savelogs
+    label    "Save logs to SD"
+    run      "card:ClusterMap/GEM/savelogs.sh"
+
+# The quick one only: the green menu's full collect (Java image, 55 MB) takes longer than
+# the page lets a script run.
+action collect
+    label    "Collect files for porting"
+    run      "card:ClusterMap/GEM/collect_for_porting.sh"
 
 switch GAL_PLAYER_STATS
     label    "Performance figures in the log"
@@ -320,6 +369,11 @@ switch GAL_PLAYER_STATS
     off      0
     default  0
     apply    connect
+
+# Takes this page off again (green menu: ClusterMapOptions > 10); gone after a reboot.
+action pageoff
+    label    "Settings page OFF (after a reboot)"
+    run      "card:ClusterMap/GEM/opt_settings_off.sh"
 
 slider GAL_HOOK_LOG_MAX_MB
     label    "Log size (MB)"
@@ -343,11 +397,3 @@ info GAL_VC_CONTEXT
 info GAL_SECONDARY_FPS
     label    "Declared frame rate"
     level    advanced
-
-action status
-    label    "Status and compatibility check"
-    run      "card:ClusterMap/GEM/status.sh"
-
-action savelogs
-    label    "Save logs to SD"
-    run      "card:ClusterMap/GEM/savelogs.sh"

@@ -21,6 +21,8 @@ KEY = re.compile(r"^[A-Za-z0-9_.-]+$")
 CARD_FIXED = re.compile(r"^/fs/(sd|usb)[a-z0-9]*/")
 # "only": train patterns, * matches any run of characters (MHI2_ER_VWG13_P4521_2, *_AU57x_*)
 TRAIN_PATTERN = re.compile(r"^[A-Za-z0-9_*]+$")
+# "needs": words the app's facts value must hold (what its installer found on the unit)
+NEED_WORD = re.compile(r"^[a-z0-9_]+$")
 
 
 class MsdError(Exception):
@@ -93,9 +95,13 @@ def validate(path, elems):
     rem = one(app, "remember", False)
     if rem is not None and (not rem.startswith("/") or not SAFE.match(rem) or CARD_FIXED.match(rem)):
         raise MsdError(f"{path}: remember must be a /path on the unit")
+    facts = one(app, "facts", False)
+    if facts is not None and (not KEY.match(facts) or st[0] != "kv"):
+        raise MsdError(f"{path}: facts names one key of the app's kv store")
     seen = set()
     level = "normal"
     only = None
+    needs = None
     for e in elems[1:]:
         t, p = e["type"], e["props"]
         if t == "group":
@@ -104,8 +110,10 @@ def validate(path, elems):
                 raise MsdError(f"line {e['line']}: level {level}")
             e["level"] = level
             only = _only(e)
+            needs = _needs(e, facts)
             continue
         e["only"] = _only(e) or only
+        e["needs"] = _needs(e, facts) or needs
         if not KEY.match(e["name"]):
             raise MsdError(f"line {e['line']}: bad key {e['name']!r}")
         if e["name"] in seen:
@@ -187,6 +195,17 @@ def validate(path, elems):
             if "values" in e and a[1] not in e["values"]:
                 raise MsdError(f"line {e['line']}: alias {a[0]} -> {a[1]}: not one of the values")
     return elems
+
+
+def _needs(e, facts):
+    words = e["props"].get("needs")
+    if words is None:
+        return None
+    if facts is None:
+        raise MsdError(f"line {e['line']}: needs, but the app names no facts key")
+    if not words or not all(NEED_WORD.match(w) for w in words):
+        raise MsdError(f"line {e['line']}: needs takes words (a-z, 0-9, _)")
+    return words
 
 
 def _only(e):

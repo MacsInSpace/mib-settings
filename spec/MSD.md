@@ -79,6 +79,13 @@ app's installer reads the setting from its card: the page shows it but never cha
 any run of characters (`*_AU57x_*`). The page reads the unit's train once; when it can't,
 everything shows. Use it so owners see only what exists in their car.
 
+`facts KEY` (on the app, `kv` store) and `needs WORD...` (on a group or a setting): show
+it only when every word is in KEY's stored value, a space-separated list the app's
+installer writes, such as `CLUSTERMAP_HAS=hwdecode arrows`. Use it for what depends on the
+unit and not only on the train. A setting's own `needs` replaces its group's. While
+nothing is stored under KEY (an older install) everything shows; an empty value hides
+every row that needs a word. It only hides rows: `mset.sh` still accepts the key.
+
 Groups are sub-pages: an app with more than one group opens to its group list. Settings
 marked `level advanced` sit behind an "Advanced" row at the end of their group.
 

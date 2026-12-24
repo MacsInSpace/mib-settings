@@ -16,4 +16,5 @@
 - [ ] `@Override` on every method overriding a factory class's; generation changes in the variant script (rule 8)
 - [ ] No firmware files or classes taken from them; no build output (rule 9)
 - [ ] Writers and actions run only through `mset.sh` from the index; `apply` matches when the app reads it (rule 10)
+- [ ] Rows that can't work on a unit are hidden there (`only`, `needs`) (rule 10)
 - [ ] `sh tests/test_rules.sh`, `tests/test_msd.py` and `tests/test_mset.sh` pass
