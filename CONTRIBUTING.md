@@ -102,6 +102,12 @@ patched or not), and no build output (`.class`, `.jar`, `build/`).
   `live`).
 - Show owners only what works on their unit: `only` for a train, `needs` for what the
   app's installer found there. Don't list an option that can't do anything.
+- A new row for mib-cluster-map also goes in its green menu and its docs (`docs/Settings.md`,
+  `docs/SettingsPage.md`); its `tools/menu_docs_check.py --page apps/mib-cluster-map.msd`
+  says what is missing.
+- When something differed between firmwares (a class, a widget id, a size, a signature),
+  write it in the pull request, and in
+  [RULES_AND_TRAPS](docs/RULES_AND_TRAPS.md) when the next port would hit it too.
 - A change to the `.msd` format goes in [spec/MSD.md](spec/MSD.md) in the same pull request.
 - The page never runs a script itself: a setting with a `writer` and every `action` go
   through `mset.sh` (`set`, `run`), which runs only the path the app's index names. A
