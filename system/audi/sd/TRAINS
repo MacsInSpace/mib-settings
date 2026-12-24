@@ -8,3 +8,10 @@ MHI2_US_AUG22_K3345 MibSettings-k3346.jar
 MHI2_US_AUG22_K3347 MibSettings-k3346.jar
 MHI2_US_AU37x_K5512 MibSettings-p5089.jar
 MHI2_US_AU37x_P5107 MibSettings-p5089.jar
+# Same Activator as the tested builds, own factory classes, own build (system/audi/CARS); RefCheck,
+# Verify and the host tests pass against each train's own lsd.jxe (2026-12-24). Not car-tested yet.
+MHI2_ER_AU276_P5088 MibSettings-p5088.jar
+MHI2_US_AU276_P5083 MibSettings-p5088.jar
+MHI2_CN_AUG22_K0730 MibSettings-k0730.jar
+MHI2_ER_AU37x_P4203 MibSettings-p4203.jar
+MHI2_US_AU37x_P4219 MibSettings-p4203.jar
