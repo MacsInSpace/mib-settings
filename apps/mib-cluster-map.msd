@@ -5,7 +5,7 @@
 # which the unit starts anew for every phone (or wireless adapter) connection and which
 # reads the file each time (a new gal pid per connection on every car's log; #312's frame
 # size changed in one boot), so "connect" covers the hook's settings too. "Restart the
-# cluster map now" makes that connection happen without unplugging.
+# Android Auto map" makes that connection happen without unplugging.
 # The page also writes the owner's saved lines (gal_dualscreen.owner.conf) so the next
 # cluster-map install keeps the choice.
 # "apply install" = needs the installer: it adds or removes a jar or preload (CarPlay map,
@@ -35,10 +35,12 @@ app mib-cluster-map
 # A row that "needs" a word is hidden without it. Installs before 1.2.24 don't write the
 # line: then every row shows.
 
-group "Map"
+# Android Auto and CarPlay are equals: a setting that only one of them reads goes in that
+# one's group, and neither sits in a general group the other isn't in.
+group "Android Auto"
 
 switch GAL_DUALSCREEN_ENABLE
-    label    "Phone map on the cockpit"
+    label    "Android Auto map"
     on       1
     off      0
     default  1
@@ -60,41 +62,11 @@ switch CLUSTERMAP_SPLASH
     default  1
     apply    connect
 
-switch CLUSTERMAP_CARPLAY
-    label    "CarPlay map"
-    on       1
-    off      0
-    default  1
-    apply    install
-    needs    carplay
-
 # Changed settings count at the next phone connection; this makes one now (Android Auto
 # drops and comes back), for a wireless adapter that stays plugged in.
 action restart
-    label    "Restart the cluster map now"
+    label    "Restart the Android Auto map"
     run      "/mnt/app/eso/lib/gal_dualscreen/soft_restart.sh"
-
-# The green menu's view buttons: only with GAL_SECONDARY_LARGE_INSETS or _SPORT_INSETS set
-# (else the script says so and changes nothing).
-action viewclassic
-    label    "Map insets: Classic view"
-    run      "card:ClusterMap/GEM/view_classic.sh"
-    level    advanced
-    needs    insets
-
-action viewlarge
-    label    "Map insets: Large view"
-    run      "card:ClusterMap/GEM/view_large.sh"
-    level    advanced
-    needs    insets
-
-action viewsport
-    label    "Map insets: Sport view"
-    run      "card:ClusterMap/GEM/view_sport.sh"
-    level    advanced
-    needs    insets
-
-group "Picture"
 
 # The picture sizes this car can use: the installer lists them in CLUSTERMAP_PICTURE_FITS
 # from the cockpit window and the decoder; full_frame.sh writes the choice and checks it again.
@@ -142,8 +114,6 @@ choice GAL_PLAYER_PRIORITY_CAP
     apply    connect
     level    advanced
 
-group "Android Auto"
-
 switch CLUSTERMAP_ADD_NAVIGNORE
     label    "Keep the map during a route"
     on       1
@@ -158,6 +128,75 @@ switch CLUSTERMAP_KEEP_ARROWS
     default  0
     apply    install
     needs    arrows
+
+# The green menu's view buttons: only with GAL_SECONDARY_LARGE_INSETS or _SPORT_INSETS set
+# (else the script says so and changes nothing).
+action viewclassic
+    label    "Map insets: Classic view"
+    run      "card:ClusterMap/GEM/view_classic.sh"
+    level    advanced
+    needs    insets
+
+action viewlarge
+    label    "Map insets: Large view"
+    run      "card:ClusterMap/GEM/view_large.sh"
+    level    advanced
+    needs    insets
+
+action viewsport
+    label    "Map insets: Sport view"
+    run      "card:ClusterMap/GEM/view_sport.sh"
+    level    advanced
+    needs    insets
+
+group "CarPlay"
+    needs    carplay
+
+switch CLUSTERMAP_CARPLAY
+    label    "CarPlay map"
+    on       1
+    off      0
+    default  1
+    apply    install
+
+# The installer sets these up for the iPhone, so they are read-only here; the green menu
+# (ClusterMapCarPlay) changes the first three and installs again. No defaults: unset, the
+# iPhone decides, and the installer's own choice differs by car (SEAT: card at the top).
+choice CLUSTERMAP_CARPLAY_VIEW
+    label    "Show"
+    values   full map card
+    names    "Map and turn card" "Map only" "Turn card only"
+    apply    install
+
+choice CLUSTERMAP_CARPLAY_CARD_POSITION
+    label    "Turn card"
+    values   iphone left right top
+    names    "The iPhone decides" "Left" "Right" "Top"
+    apply    install
+
+switch CLUSTERMAP_CARPLAY_HIDE_NAV
+    label    "Keep the map during a route"
+    on       1
+    off      0
+    apply    install
+
+switch CLUSTERMAP_CARPLAY_SPEEDLIMIT
+    label    "Speed limit"
+    on       yes
+    off      no
+    apply    install
+
+switch CLUSTERMAP_CARPLAY_COMPASS
+    label    "Compass"
+    on       yes
+    off      no
+    apply    install
+
+switch CLUSTERMAP_CARPLAY_ETA
+    label    "Arrival time"
+    on       yes
+    off      no
+    apply    install
 
 group "A6/A7 keys"
     only     *_AU57x_*
@@ -370,7 +409,7 @@ switch GAL_PLAYER_STATS
     default  0
     apply    connect
 
-# Takes this page off again (green menu: ClusterMapOptions > 10); gone after a reboot.
+# Takes this page off again (green menu: ClusterMapSupport > 8); gone after a reboot.
 action pageoff
     label    "Settings page OFF (after a reboot)"
     run      "card:ClusterMap/GEM/opt_settings_off.sh"
