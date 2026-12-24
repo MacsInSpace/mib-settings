@@ -29,7 +29,7 @@ setup()
     cp "$SRC/apps/mib-cluster-map.msd" "$T/card/MibSettings/apps/"
     cp "$SRC/build/mib-cluster-map.idx" "$T/card/MibSettings/apps/"
     cp "$SRC/core/sh/mset.sh" "$T/card/MibSettings/"
-    mkdir -p "$T/card/MibSettings/icons"; cp "$SRC/system/vw/sd/icons/tile.png" "$T/card/MibSettings/icons/"
+    mkdir -p "$T/card/MibSettings/icons"; cp "$SRC/build/sd/MibSettings/icons/"* "$T/card/MibSettings/icons/"   # what package_vw.sh really packs
     cp "$SRC/system/vw/sd/GEM/mib-settings.esd" "$T/card/MibSettings/GEM/"
     cp "$SRC/system/vw/sd/final/"*.sh "$T/card/MibSettings/final/"
     # as the unit reports it (#: a car test failed on the exact match)
@@ -218,10 +218,10 @@ swdl
 grep -q 'FAILED' "$R" && ! grep -q '^MSET_INSTALL_OK' "$R" && same_file "$L" "$T/orig.sh" && [ ! -f "$E" ] && ok || bad "swdl: other train refused, nothing written"
 
 # Skoda trains get the picture tile (#349), the others keep the rocket
-setup; cp "$SRC/system/vw/sd/icons/tile_skoda.png" "$T/card/MibSettings/icons/"
+setup
 run install.sh
 same_file "$SRC/system/vw/sd/icons/tile.png" "$MS/tile.png" && ok || bad "VW keeps the rocket tile"
-setup; cp "$SRC/system/vw/sd/icons/tile_skoda.png" "$T/card/MibSettings/icons/"
+setup
 echo "Current train = 'MHI2_ER_SKG13_P4526'" > "$T/version.txt"
 run install.sh
 same_file "$SRC/system/vw/sd/icons/tile_skoda.png" "$MS/tile.png" && ok || { bad "Skoda gets the picture tile"; cat "$T/out"; }
