@@ -212,7 +212,8 @@ choice CLUSTERMAP_CARPLAY_ETA
 
 # Size and position, one group for each phone, the same rows in the same order. The numbers are
 # how much of the picture the dials cover on each side: a larger number moves the map's middle,
-# and what the phone draws on it, away from that side.
+# and what the phone draws on it (the car, the cards), away from that side. The map still fills the
+# whole picture, so the row says which way things move.
 group "Android Auto: size and position"
 
 slider GAL_SECONDARY_DPI
@@ -221,25 +222,25 @@ slider GAL_SECONDARY_DPI
     apply    connect
 
 slider CLUSTERMAP_AA_TOP
-    label    "Space at the top"
+    label    "Move down (space at the top)"
     limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_BOTTOM
-    label    "Space at the bottom"
+    label    "Move up (space at the bottom)"
     limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_LEFT
-    label    "Space on the left"
+    label    "Move right (space on the left)"
     limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_RIGHT
-    label    "Space on the right"
+    label    "Move left (space on the right)"
     limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
@@ -259,25 +260,25 @@ slider CLUSTERMAP_CARPLAY_SCALE
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_TOP
-    label    "Space at the top"
+    label    "Move down (space at the top)"
     limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_BOTTOM
-    label    "Space at the bottom"
+    label    "Move up (space at the bottom)"
     limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_LEFT
-    label    "Space on the left"
+    label    "Move right (space on the left)"
     limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_RIGHT
-    label    "Space on the right"
+    label    "Move left (space on the right)"
     limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"

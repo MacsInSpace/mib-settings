@@ -37,6 +37,7 @@ public final class TestUi {
         tmp = Files.createTempDirectory("mset-ui-test");
         UiLog.path = tmp.resolve("ui.log").toString();
         HostRuntime.installServices();
+        hostShell();
         Saver.inlineForTest = true;
         Screens.inlineForTest = true;
         golf();
@@ -54,6 +55,24 @@ public final class TestUi {
         realDesktop();
         tileIcon();
         System.out.println("UI_HOST_PASS " + checks);
+    }
+
+    /**
+     * The setter's shell on this computer: the real mset.sh, but with a "sync" that does nothing (it flushes every
+     * disk here: 11 s during a backup, longer than a save may take) and its lock and log in the test's own folder,
+     * so that builds can run side by side. Saver gives the script a fixed environment, so it is set here.
+     */
+    static void hostShell() throws Exception {
+        Path bin = Files.createDirectories(tmp.resolve("hostbin"));
+        Path sync = bin.resolve("sync");
+        Path sh = bin.resolve("unit-sh");
+        Files.write(sync, "#!/bin/sh\nexit 0\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(sh, ("#!/bin/sh\nPATH=" + bin + ":$PATH MSET_LOCKDIR=" + bin + " MSET_LOG=" + bin
+                + "/mset.log exec /bin/sh \"$@\"\n").getBytes(StandardCharsets.UTF_8));
+        if (!sync.toFile().setExecutable(true) || !sh.toFile().setExecutable(true)) {
+            throw new IllegalStateException("cannot make the test shell executable");
+        }
+        Saver.shell = sh.toString();
     }
 
     /** The owner's car: the A6/A7-only groups are hidden. */
