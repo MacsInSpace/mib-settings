@@ -854,7 +854,7 @@ public final class TestUi {
         check(MenuHook.attachedCount() == 0, "no attach without the selector donor");
         factoryState(t, "missing donor");
         check(t.view.getChildren() == t.viewChildren, "view array not even replaced");
-        check(readLog().indexOf("Missing stock template 40267630") >= 0, "reason logged");
+        check(readLog().indexOf("Missing stock template " + SettingsPage.ID_SELECTOR) >= 0, "reason logged");
         HostRuntime.setLifeCycle(handler, 3);
         HostRuntime.call(handler, "activate");
         HostRuntime.setLifeCycle(handler, 3);

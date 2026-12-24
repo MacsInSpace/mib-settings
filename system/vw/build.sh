@@ -24,7 +24,9 @@ CP="$ASM_DIR/asm-9.7.jar:$ASM_DIR/asm-tree-9.7.jar:$ASM_DIR/asm-analysis-9.7.jar
 TOOLS_CP="$W/tools:$CP"
 
 (cd "$W/stock" && unzip -q "$STOCK_JAR" "$AVH")
-"$JAVAC" --release 8 -g:none -Xlint:-options -nowarn -cp "$STOCK_JAR" -d "$W/helpers" "$H"/src/org/mibsettings/vw/*.java
+# the page's sources, with the VWG11 changes when the firmware is of that generation (system/vw/vwg11)
+python3 -I "$H/vwg11/variant.py" "$H/src/org/mibsettings/vw" "$W/src" "$STOCK_JAR"
+"$JAVAC" --release 8 -g:none -Xlint:-options -nowarn -cp "$STOCK_JAR" -d "$W/helpers" "$W"/src/*.java
 "$JAVAC" -g:none -nowarn -cp "$CP" -d "$W/tools" "$H"/buildtools/*.java "$H"/patcher/*.java
 "$JAVA" -cp "$TOOLS_CP" PatchMenuHook "$W/stock" "$W/helpers" "$W/patched"
 "$JAVA" -cp "$TOOLS_CP" TestMenuHookPatch "$W/stock" "$W/patched"
@@ -55,7 +57,8 @@ classes=()
 while IFS= read -r path; do classes+=("$path"); done < <(find "$W/patched" -name '*.class' | LC_ALL=C sort)
 "$JAVA" -cp "$TOOLS_CP" Verify "$W/patched" "$STOCK_JAR" "${classes[@]}"
 
-"$JAVAC" -g -nowarn -cp "$W/MibSettings.jar:$STOCK_JAR:$CP" -d "$W/tests" "$H"/test/org/mibsettings/vw/*.java
+python3 -I "$H/vwg11/variant.py" "$H/test/org/mibsettings/vw" "$W/test-src" "$STOCK_JAR" tests
+"$JAVAC" -g -nowarn -cp "$W/MibSettings.jar:$STOCK_JAR:$CP" -d "$W/tests" "$W"/test-src/*.java
 "$JAVA" -Xverify:all -Dmset.example="$REPO/apps/mib-cluster-map.msd" -Dmset.repo="$REPO" -cp "$W/tests:$W/MibSettings.jar:$STOCK_JAR:$CP" org.mibsettings.vw.TestUi
 mkdir -p "$W/hook-only/$(dirname "$AVH")"
 cp "$W/patched/$AVH" "$W/hook-only/$AVH"

@@ -50,6 +50,7 @@ final class MenuKey extends KeyAdapter {
         }
     }
 
+    @Override
     public void onReleased(int key) {
         if (key == KeyListener.KEY_MENU && armed == this) {
             UiLog.log("MENU_KEY");

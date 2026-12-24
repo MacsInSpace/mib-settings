@@ -153,6 +153,25 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   `invokevirtual`); 9eeb45bb gives the car-tested one. Convert every train with 9eeb45bb
   before comparing. Where a train really has another file (US P3659), build from its own:
   never ship one train's patched copy to another.
+- **VWG11 is another menu framework** (K3342, K3332, P3301, Skoda K3333/K3343, SEAT
+  P3302, China P0627; one factory `AbstractViewHandler`). The build turns the shared
+  sources into its own jar (`system/vw/vwg11/variant.py`). What differs from P4521:
+  - no screen tree (`desktop.internal.screenarea`): the screen areas come from the name
+    tree's path map, and HOME is the area whose *current* screen shows it. The area's
+    view-stack list is not refreshed by a switch without animation, so don't search it;
+  - the setup screen class is `generated.de.vw.mib.view.internal.Ssm_5458`; the app
+    services have no `getAppDefinition` (use the app name), no setup step in a screen's
+    life (create, init, activate), and `getName()` is left to each generated screen;
+  - skin parts are renumbered, in two sets (K3342/K3332 and Skoda; P3301, P3302, P0627),
+    picked by HOME's id at the start;
+  - a widget's events go out through the global event dispatcher whenever its controller
+    has a mapping, so the copied setup screen's factory widgets would still act on the
+    rotary knob: the build clears their mappings when the page attaches and on every
+    refresh;
+  - image paint sets texture blending from the widget's blend colour and mode before
+    `paintImage`, with no null check, and `paintImage` has no tint argument: an own
+    image widget needs a blend colour (white, modulate), and an override with the old
+    signature is silently never called.
 - **Audi has two widget families.** MHI2Q / evo high (`de.esolutions.hmi.widgets.audi.evo`)
   and older AU57x (`de.audi.tghu.hmi.view`) share the `de.audi.atip` model layer but not
   the widgets; code for one doesn't load on the other.

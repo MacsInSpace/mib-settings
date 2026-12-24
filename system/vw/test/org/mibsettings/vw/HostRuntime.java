@@ -63,7 +63,12 @@ final class HostRuntime {
             "repaint", "timer", "event", "datapool", "input", "format", "configuration", "sound", "speller",
             "widgets.speller"};
         for (String p : packages) {
-            Class<?> c = Class.forName("de.vw.mib." + p + ".internal.ServiceManager");
+            Class<?> c;
+            try {
+                c = Class.forName("de.vw.mib." + p + ".internal.ServiceManager");
+            } catch (ClassNotFoundException absent) {
+                continue; // not in every generation (VWG11 has no widgets.speller service manager)
+            }
             for (Field f : c.getDeclaredFields()) {
                 int m = f.getModifiers();
                 if (f.getType().isInterface() && Modifier.isStatic(m) && !Modifier.isFinal(m)) {
@@ -103,6 +108,18 @@ final class HostRuntime {
             MethodVisitor mv = cw.visitMethod(access, m.getName(), Type.getMethodDescriptor(m), null, null);
             mv.visitCode();
             Type r = Type.getReturnType(m);
+            if (m.getName().equals("getName") && m.getParameterCount() == 0 && m.getReturnType() == String.class) {
+                // VWG11 leaves getName() to the generated screen class, and ScreenAreaDude.enterView compares it:
+                // one name per screen, as on the unit
+                mv.visitVarInsn(Opcodes.ALOAD, 0);
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "identityHashCode", "(Ljava/lang/Object;)I",
+                        false);
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Integer", "toString", "(I)Ljava/lang/String;", false);
+                mv.visitInsn(Opcodes.ARETURN);
+                mv.visitMaxs(0, 0);
+                mv.visitEnd();
+                continue;
+            }
             switch (r.getSort()) {
                 case Type.VOID: mv.visitInsn(Opcodes.RETURN); break;
                 case Type.BOOLEAN: case Type.BYTE: case Type.CHAR: case Type.SHORT: case Type.INT:
@@ -173,7 +190,20 @@ final class HostRuntime {
         return handler;
     }
 
+    /** VWG11 screens have no setup() step: init follows create (lifecycle 0 null, 1 created, 2 init, 3 active). */
+    static boolean hasSetup(Object handler) {
+        try {
+            handler.getClass().getSuperclass().getDeclaredMethod("setup");
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
     static void call(Object handler, String name) throws Exception {
+        if ("setup".equals(name) && !hasSetup(handler)) {
+            return;
+        }
         Method m = handler.getClass().getSuperclass().getDeclaredMethod(name);
         m.setAccessible(true);
         try {
@@ -202,7 +232,11 @@ final class HostRuntime {
         m.invoke(handler, error);
     }
 
+    /** value in P4521's numbering (2 = after setup, 3 = init, 4 = active); VWG11 has no setup step. */
     static void setLifeCycle(Object handler, int value) throws Exception {
+        if (value >= 2 && !hasSetup(handler)) {
+            value--;
+        }
         Field life = handler.getClass().getSuperclass().getDeclaredField("lifeCycle");
         life.setAccessible(true);
         life.setInt(handler, value);

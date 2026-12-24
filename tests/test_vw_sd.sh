@@ -142,8 +142,22 @@ run install.sh; RC=$?
 setup; echo "p3659jar" > "$T/card/MibSettings/MibSettings-p3659.jar"
 echo "Current train = 'MHI2_ER_SEG11_P4709_1'" > "$T/version.txt"
 run install.sh; same_file "$T/card/MibSettings/MibSettings.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" && ok || bad "SEAT gets MibSettings.jar"
-for old in MHI2_ER_SEG11_P3302 MHI2_ER_VWG11_K3342; do
-    setup; echo "Current train = '$old'" > "$T/version.txt"
+# the VWG11 generation gets its own build
+for g11 in MHI2_ER_VWG11_K3342_1 MHI2_ER_VWG11_K3332 MHI2_ER_VWG11_P3301 MHI2_ER_SKG11_K3333 MHI2_ER_SKG11_K3343 \
+        MHI2_ER_SEG11_P3302_2 MHI2_CN_VW48x_P0627; do
+    setup; echo "vwg11jar" > "$T/card/MibSettings/MibSettings-vwg11.jar"
+    echo "Current train = '$g11'" > "$T/version.txt"
+    run install.sh; RC=$?
+    [ $RC -eq 0 ] && same_file "$T/card/MibSettings/MibSettings-vwg11.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" \
+        && grep -q 'Jar: MibSettings-vwg11.jar' "$T/out" && ok || { bad "$g11 gets MibSettings-vwg11.jar (rc=$RC)"; cat "$T/out"; }
+done
+setup; echo "Current train = 'MHI2_ER_SKG11_K3343'" > "$T/version.txt"
+run install.sh; RC=$?
+[ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && grep -q 'MibSettings-vwg11.jar is missing' "$T/out" && ok || bad "VWG11 without its jar refused (rc=$RC)"
+# the older VWG11 trains: not ported, refused
+for old in MHI2_ER_VWG11_K2158 MHI2_ER_SKG11_K2129 MHI2_ER_VWG11_K0261; do
+    setup; echo "vwg11jar" > "$T/card/MibSettings/MibSettings-vwg11.jar"
+    echo "Current train = '$old'" > "$T/version.txt"
     run install.sh; RC=$?
     [ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "$old refused (rc=$RC)"
 done
@@ -157,7 +171,7 @@ run install.sh; RC=$?
 [ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "P45210 must be refused (rc=$RC)"
 
 # refusals: nothing written
-setup; echo 'Current train = "MHI2_ER_VWG11_K3342"' > "$T/version.txt"
+setup; echo 'Current train = "MHI2_ER_VWG11_K2158"' > "$T/version.txt"
 run install.sh; RC=$?
 [ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && [ ! -f "$T/app/eso/hmi/lsd/lsd.sh.before_MibSettings" ] && ok || bad "other train refused"
 setup; rm "$T/card/MibSettings/MibSettings.jar"
@@ -199,7 +213,7 @@ rm "$T/card/MibSettings/UNINSTALL.txt.txt"
 [ -f "$T/card/MibSettings/uninstall_result.txt" ] && ok || bad "uninstall left its result"
 swdl
 grep -q 'Mode: install' "$R" && grep -q '^MSET_INSTALL_OK' "$R" && ok || bad "uninstall_result.txt is not an UNINSTALL marker"
-setup; echo 'Current train = "MHI2_ER_VWG11_K3342"' > "$T/version.txt"
+setup; echo 'Current train = "MHI2_ER_VWG11_K2158"' > "$T/version.txt"
 swdl
 grep -q 'FAILED' "$R" && ! grep -q '^MSET_INSTALL_OK' "$R" && same_file "$L" "$T/orig.sh" && [ ! -f "$E" ] && ok || bad "swdl: other train refused, nothing written"
 

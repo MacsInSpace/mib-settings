@@ -83,6 +83,12 @@ A change for one car must not change anything for the others.
   `TRAINS`.
 - No fixed screen positions: place the page from the canvas it finds, and leave the menu
   stock on a size you haven't tested.
+- `@Override` on every method that overrides a factory class's. When a firmware changes
+  that method's signature (VWG11's `paintImage` has no tint argument), the build fails
+  instead of shipping a method nobody calls.
+- A change for one firmware generation goes in that generation's variant script
+  (`system/vw/vwg11/variant.py`), which edits a copy of the sources at build time; every
+  edit there must match exactly once, so a change to the shared sources stops the build.
 
 ### 9. What not to commit
 

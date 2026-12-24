@@ -47,6 +47,8 @@ final class TileIconUI extends CommonImageUI implements ImageLoadingListener {
         path = file;
     }
 
+    // @Override: a factory signature change must fail the build, not leave a method nobody calls (VWG11)
+    @Override
     public void paintImage(Graphics3D graphics, ViewModel view, WidgetModel widget, Rectangle source,
             Rectangle destination, Color4b tint, float alpha) {
         try {
@@ -213,6 +215,7 @@ final class TileIconUI extends CommonImageUI implements ImageLoadingListener {
         }
     }
 
+    @Override
     public void init() {
         synchronized (this) {
             closed = false;
@@ -221,6 +224,7 @@ final class TileIconUI extends CommonImageUI implements ImageLoadingListener {
         super.init();
     }
 
+    @Override
     public void deInit() {
         BufferImage old;
         boolean cancel;

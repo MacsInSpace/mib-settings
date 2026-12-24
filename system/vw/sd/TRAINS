@@ -21,6 +21,17 @@ MHI2_ER_SEG11_P4709
 # US Golf P3659: its own factory file, its own build (MibSettings-p3659.jar); the same checks
 # (2026-12-24). Not car-tested yet.
 MHI2_US_VWG13_P3659 MibSettings-p3659.jar
-# Not listed: the VWG11 generation (K3342, K3332, P3301, K2158, K0261; Skoda K3333, K3343,
-# K2129, P2104; SEAT P3302; China P0627). Its menu framework has no screen tree or smart view
-# handler, which the page opens itself with: a port, not a check.
+# The VWG11 generation (one factory file, 9bd0d996, on all seven): a framework without the
+# screen tree, renumbered skin parts (two ID sets, picked from HOME's id at the start), image
+# paint and screen lifecycle of its own. Its own build from the same sources (system/vw/vwg11),
+# MibSettings-vwg11.jar; RefCheck, Verify and 171 host checks pass against each train's own
+# lsd.jxe (2026-12-24). Not car-tested yet.
+MHI2_ER_VWG11_K3342 MibSettings-vwg11.jar
+MHI2_ER_VWG11_K3332 MibSettings-vwg11.jar
+MHI2_ER_VWG11_P3301 MibSettings-vwg11.jar
+MHI2_ER_SKG11_K3333 MibSettings-vwg11.jar
+MHI2_ER_SKG11_K3343 MibSettings-vwg11.jar
+MHI2_ER_SEG11_P3302 MibSettings-vwg11.jar
+MHI2_CN_VW48x_P0627 MibSettings-vwg11.jar
+# Not listed: the older VWG11 trains (K2158, K0261; Skoda K2129, P2104). Another factory
+# framework again (100+ differences from this build's): not ported.

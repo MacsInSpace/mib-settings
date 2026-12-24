@@ -50,6 +50,9 @@ public final class PatchMenuHook {
     static final String[] TARGET_SHA256S = {
         "7afadc2e226ef2b3444ea0e138e82fda5d839401d58e2beb0bcc00170972ddd6",
         "4b1c89772224ba29af6c1876d55827dbe02f58368c2ff04bbc5552c00f189f73",
+        // VWG11 generation (K3342, K3332, P3301; Skoda K3333, K3343; SEAT P3302; China P0627): one file,
+        // MibSettings-vwg11.jar with the system/vw/vwg11 changes (2026-12-24)
+        "9bd0d996786badfbb968c1876c86f5ddfdb8e765c3fbc08522c2630e053b6059",
     };
     static final int FACTORY_VERSION = 46;
     static final String[][] RETURN_HOOKS = {
