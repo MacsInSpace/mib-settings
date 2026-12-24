@@ -1,4 +1,5 @@
-# Trains this build was made and host-tested for (factory AbstractViewHandler pinned)
+# Trains this build was made and host-tested for (factory AbstractViewHandler pinned),
+# then the jar made for it when it is not MibSettings.jar
 MHI2_ER_VWG13_P4521
 # Skoda P4526 (Piotr K, 2026-12-22): AbstractViewHandler converts to the same
 # bytes as P4521's; RefCheck, Verify and the host tests pass against its lsd.jxe;
@@ -10,5 +11,11 @@ MHI2_ER_SKG13_P4526
 MHI2_ER_SKG13_P4518
 MHI2_CN_VW48x_P0841
 MHI2_CN_VW48x_P1102
-# Not listed although their code is the same: the SEAT trains (K4522, P4193, P4517, P4709),
-# whose 8" 800x480 screen this 1280x640 page does not fit yet.
+# SEAT 8" (800x480, lsd.sh ScreenRes=1): the page scales to the screen. One factory
+# AbstractViewHandler file for all four, built from it (MibSettings-seat.jar); RefCheck, Verify
+# and the host tests pass against each train's own lsd.jxe; its settings screen has every
+# part the page copies (2026-12-24). Not car-tested yet. The older P3302 has other code.
+MHI2_ER_SEG11_K4522 MibSettings-seat.jar
+MHI2_ER_SEG11_P4193 MibSettings-seat.jar
+MHI2_ER_SEG11_P4517 MibSettings-seat.jar
+MHI2_ER_SEG11_P4709 MibSettings-seat.jar

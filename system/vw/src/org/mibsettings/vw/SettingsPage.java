@@ -55,6 +55,8 @@ final class SettingsPage {
     static final int ID_HEADLINE = 19482720;       // headline with title and back button
     static final int ID_FRAME = 96892073;          // line under the headline
     static final int MAX_CHOICES = 6;
+    // The layout is drawn for the VW 1280x640 skin and scaled to the canvas it finds: 800x480 on the SEAT 8" skin
+    // (ScreenRes=1). The factory widgets come from the skin itself, so only our positions scale.
     static final int VIEW_WIDTH = 1280;
     static final int VIEW_HEIGHT = 640;
     static final int ROW_PITCH = 91;
@@ -78,6 +80,13 @@ final class SettingsPage {
     /** The factory row's size, read once: scripts of the copied view must not change our rows later. */
     private final int rowWidth;
     private final int rowHeight;
+    /** The canvas, and the layout scaled to it (equal to the constants above on 1280x640). */
+    private final int viewW;
+    private final int viewH;
+    private final int pitch;
+    private final int panelX;
+    private final int panelY;
+    private final int panelHeight;
     private final WidgetModel[] originalViewChildren;
     private final Container page;
     private final Container panel;
@@ -105,21 +114,28 @@ final class SettingsPage {
     SettingsPage(ViewModel target, Pages source) throws Exception {
         view = target;
         pages = source;
-        if (view.get_width() != VIEW_WIDTH || view.get_height() != VIEW_HEIGHT) {
-            throw new IllegalStateException(new StringBuffer("Unsupported canvas ").append(view.get_width()).append('x')
-                    .append(view.get_height()).toString());
+        viewW = view.get_width();
+        viewH = view.get_height();
+        if (!supportedCanvas(viewW, viewH)) {
+            throw new IllegalStateException(new StringBuffer("Unsupported canvas ").append(viewW).append('x')
+                    .append(viewH).toString());
         }
-        if (VISIBLE_ROWS * ROW_PITCH > PANEL_HEIGHT - 80 || ACTION_ROW + MAX_ROWS > 1000) {
-            throw new IllegalStateException("Row count");
-        }
+        panelX = sx(PANEL_X);
+        panelY = sy(PANEL_Y);
+        panelHeight = sy(PANEL_HEIGHT);
 
         // ---- every factory lookup first, nothing changed yet ----
         WidgetModel greyBar = required(view, ID_GREY_BAR);
         rowWidth = greyBar.get_width();
         rowHeight = greyBar.get_height();
-        if (PANEL_X + rowWidth > VIEW_WIDTH || rowWidth < 600 || rowHeight < 64 || rowHeight > 100) {
+        if (panelX + rowWidth > viewW || rowWidth < sx(600) || rowHeight < sy(64) || rowHeight > 100) {
             throw new IllegalStateException(new StringBuffer("OEM grey-bar bounds ").append(rowWidth).append('x')
                     .append(rowHeight).toString());
+        }
+        // rows never closer than the skin's own row is tall
+        pitch = Math.max(sy(ROW_PITCH), viewW == VIEW_WIDTH ? 0 : rowHeight);
+        if (VISIBLE_ROWS * pitch > panelHeight - sy(80) || ACTION_ROW + MAX_ROWS > 1000) {
+            throw new IllegalStateException("Row count");
         }
         originalViewChildren = view.getChildren();
         if (originalViewChildren == null) {
@@ -157,12 +173,12 @@ final class SettingsPage {
         }
 
         // ---- clones (still detached from the factory tree) ----
-        page = container("MSET_SETTINGS_PAGE", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        page = container("MSET_SETTINGS_PAGE", 0, 0, viewW, viewH);
         WidgetModel background = cloneTree(backgroundDonor);
-        geometry(background, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        geometry(background, 0, 0, viewW, viewH);
         // Full-screen layer under the rows: a touch outside them must not reach the factory widgets below the page.
         InactiveAreaModel pageTouch = (InactiveAreaModel) cloneTree(touchDonor);
-        geometry(pageTouch, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        geometry(pageTouch, 0, 0, viewW, viewH);
         pageTouch.set_exclusionArea(new de.vw.mib.graphics.Rectangle());
         DefaultInactiveAreaController pageTouchController = new DefaultInactiveAreaController();
         pageTouch.setController(pageTouchController);
@@ -172,8 +188,8 @@ final class SettingsPage {
         pageTitle = (TextAreaModel) find(headline, "TextLabel");
         push(findButton(headline), ACTION_BACK);
         WidgetModel frame = cloneTree(frameDonor);
-        geometry(frame, 0, 82, VIEW_WIDTH, 16);
-        panel = container("MSET_SETTINGS_ROWS", PANEL_X, PANEL_Y, 1139, PANEL_HEIGHT);
+        geometry(frame, 0, sy(82), viewW, sy(16));
+        panel = container("MSET_SETTINGS_ROWS", panelX, panelY, sx(1139), panelHeight);
         rowList = (WidgetList) cloneTree(dropDownDonor.get_dropDownListRef());
         rowList.set_name("MSET_ROWS");
         plainList(rowList);
@@ -195,13 +211,13 @@ final class SettingsPage {
             ((DropDownButtonModel) rows[i]).set_dropDownRef(null);
             ((DropDownButtonModel) rows[i]).set_inactiveAreaRef(null);
             ((DropDownButtonModel) rows[i]).set_openDropDown(false);
-            geometry(rows[i], 0, 0, 1139, rowHeight);
+            geometry(rows[i], 0, 0, sx(1139), rowHeight);
             push(rows[i], ACTION_ROW + i);
             // each row is a native list item (a clone of the drop-down's item) holding the selector-look button
             rowItems[i] = (ListItemModel) cloneTree(itemDonor);
             listItem(rowItems[i], rows[i], "MSET_ROW_ITEM");
             rowItems[i].setChildren(new WidgetModel[] {rows[i]});
-            geometry(rowItems[i], 0, i * ROW_PITCH, 1139, ROW_PITCH);
+            geometry(rowItems[i], 0, i * pitch, sx(1139), pitch);
         }
         rowList.setChildren(rowItems);
         note = (TextAreaModel) cloneTree(noteDonor);
@@ -209,9 +225,9 @@ final class SettingsPage {
         panel.setChildren(new WidgetModel[] {rowList, note});
         page.setChildren(new WidgetModel[] {background, pageTouch, frame, (WidgetModel) headline, panel});
 
-        popup = container("MSET_CHOICE_POPUP", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        popup = container("MSET_CHOICE_POPUP", 0, 0, viewW, viewH);
         InactiveAreaModel dismiss = (InactiveAreaModel) cloneTree(touchDonor);
-        geometry(dismiss, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        geometry(dismiss, 0, 0, viewW, viewH);
         dismiss.set_exclusionArea(new de.vw.mib.graphics.Rectangle());
         DefaultInactiveAreaController dismissController = new DefaultInactiveAreaController();
         dismiss.setController(dismissController);
@@ -228,7 +244,7 @@ final class SettingsPage {
         choiceList = (WidgetList) popupBackground.get_dropDownListRef();
         choiceList.set_name("MSET_CHOICES");
         plainList(choiceList);
-        geometry(choiceList, 26, 23, 562, PANEL_HEIGHT);
+        geometry(choiceList, sx(26), sy(23), sx(562), panelHeight);
         DefaultWidgetListController listController = new DefaultWidgetListController();
         choiceList.setController(listController);
         listController.setWidget(choiceList);
@@ -240,10 +256,10 @@ final class SettingsPage {
             if (optionLabels[i] == null) {
                 throw new IllegalStateException("Native option label missing");
             }
-            geometry(options[i], 0, 0, 562, 94);
+            geometry(options[i], 0, 0, sx(562), sy(94));
             push(options[i], ACTION_CHOICE + i);
             listItem(choiceItems[i], options[i], "MSET_CHOICE_ITEM");
-            geometry(choiceItems[i], 0, i * ROW_PITCH, 562, 94);
+            geometry(choiceItems[i], 0, i * pitch, sx(562), sy(94));
             itemNodes[i] = choiceItems[i];
         }
         choiceList.setChildren(itemNodes);
@@ -388,8 +404,51 @@ final class SettingsPage {
         return noteText;
     }
 
+    /** Host tests: every shown row, label, value and choice that reaches outside w x h, or "" when all fit. */
+    String boundsReport(int w, int h) {
+        StringBuffer out = new StringBuffer();
+        for (int i = 0; i < rows.length; i++) {
+            if (i < settings.length && i < VISIBLE_ROWS) {
+                outside(out, "row", i, rows[i], w, h);
+                outside(out, "name", i, names[i], w, h);
+                outside(out, "value", i, values[i], w, h);
+            }
+        }
+        if (popup.is_visible()) {
+            for (int i = 0; i < MAX_CHOICES; i++) {
+                if (options[i].is_visible()) {
+                    outside(out, "choice", i, options[i], w, h);
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static void outside(StringBuffer out, String what, int index, WidgetModel widget, int w, int h) {
+        de.vw.mib.graphics.Rectangle r = new de.vw.mib.graphics.Rectangle();
+        widget.getAbsBounds(r);
+        if (r.x < 0 || r.y < 0 || r.x + r.width > w || r.y + r.height > h) {
+            out.append(what).append(index).append('=').append(r.x).append(',').append(r.y).append(',').append(r.width).append('x')
+                    .append(r.height).append(' ');
+        }
+    }
+
     String rowValue(int row) {
         return values[row].get_text();
+    }
+
+    /** The canvases a skin is known to draw this page on: VW 1280x640 and the SEAT 8" 800x480. */
+    static boolean supportedCanvas(int w, int h) {
+        return (w == VIEW_WIDTH && h == VIEW_HEIGHT) || (w == 800 && h == 480);
+    }
+
+    /** A position or size of the 1280x640 layout, on this canvas (rounded; the same number on 1280x640). */
+    private int sx(int v) {
+        return (v * viewW + VIEW_WIDTH / 2) / VIEW_WIDTH;
+    }
+
+    private int sy(int v) {
+        return (v * viewH + VIEW_HEIGHT / 2) / VIEW_HEIGHT;
     }
 
     /** Texts and the geometry the factory layout may have changed during init/activate. */
@@ -400,28 +459,28 @@ final class SettingsPage {
         pageTitle.invalidate();
         int width = rowWidth;
         int height = rowHeight;
-        geometry(panel, PANEL_X, PANEL_Y, width, PANEL_HEIGHT);
+        geometry(panel, panelX, panelY, width, panelHeight);
         int shown = Math.min(settings.length, VISIBLE_ROWS);
-        int listHeight = Math.max(shown, 1) * ROW_PITCH + (height - ROW_PITCH);
+        int listHeight = Math.max(shown, 1) * pitch + (height - pitch);
         geometry(rowList, 0, 0, width, listHeight);
-        rowList.set_spacingVertical(ROW_PITCH - height);
+        rowList.set_spacingVertical(pitch - height);
         for (int i = 0; i < rows.length; i++) {
             boolean used = i < settings.length;
-            geometry(rowItems[i], 0, i * ROW_PITCH, width, height);
+            geometry(rowItems[i], 0, i * pitch, width, height);
             geometry(rows[i], 0, 0, width, height);
             resizeBackground(rows[i]);
             // wider label column than the factory selector: the labels are the long part, the values are short
-            names[i].set_x(30);
-            names[i].set_width(LABEL_WIDTH);
-            values[i].set_x(VALUE_X);
-            values[i].set_width(1047 - VALUE_X);
+            names[i].set_x(sx(30));
+            names[i].set_width(sx(LABEL_WIDTH));
+            values[i].set_x(sx(VALUE_X));
+            values[i].set_width(sx(1047) - sx(VALUE_X));
             WidgetModel arrow = find(rows[i], "ArrowGlowContainer");
             if (arrow != null) {
-                arrow.set_x(1067);
+                arrow.set_x(sx(1067));
             }
             WidgetModel separator = find(rows[i], "Separator");
             if (separator != null) {
-                separator.set_x(VALUE_X - 31);
+                separator.set_x(sx(VALUE_X) - sx(31));
             }
             rowItems[i].set_visible(used);
             rowItems[i].set_selectable(used);
@@ -448,7 +507,7 @@ final class SettingsPage {
         }
         rowList.invalidateList();
         rowList.validateList();
-        geometry(note, 30, listHeight + 16, width - 60, PANEL_HEIGHT - listHeight - 16);
+        geometry(note, sx(30), listHeight + sy(16), width - sx(60), panelHeight - listHeight - sy(16));
         note.set_alignmentHorizontal(AbstractTextModel.ALIGNMENTHORIZONTAL_LEFT);
         note.set_text(noteText);
         note.invalidate();
@@ -506,8 +565,8 @@ final class SettingsPage {
         int count = setting.count();
         int current = setting.current();
         choiceList.set_visible(true);
-        choiceList.set_height(count * ROW_PITCH + 3);
-        popupBackground.set_height(count * ROW_PITCH + 50);
+        choiceList.set_height(count * pitch + sy(3));
+        popupBackground.set_height(count * pitch + sy(50));
         for (int i = 0; i < MAX_CHOICES; i++) {
             boolean visible = i < count;
             boolean allowed = visible && setting.blocked(i) == null;
@@ -530,7 +589,7 @@ final class SettingsPage {
             choiceList.set_selectedIndex(current);
         }
         popupBackground.set_layoutAutomatically(true);
-        popupBackground.setAutoLayoutArea(new de.vw.mib.graphics.Rectangle(0, PANEL_Y, VIEW_WIDTH, PANEL_HEIGHT));
+        popupBackground.setAutoLayoutArea(new de.vw.mib.graphics.Rectangle(0, panelY, viewW, panelHeight));
         de.vw.mib.graphics.Rectangle anchor = new de.vw.mib.graphics.Rectangle();
         rows[row].getAbsBounds(anchor);
         popupBackground.setArrowDestinationArea(anchor);

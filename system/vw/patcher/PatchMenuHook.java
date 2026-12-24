@@ -43,8 +43,12 @@ public final class PatchMenuHook {
     // Pinned factory class, converted with luka-dev/jxe2jar @9eeb45bb. The same file on MU1161, MU1367 K4525
     // (chrzanowy) and MHI2_ER_VWG13_P4521 MU1367 (checked 2026-12-06). adi961's older converter gives a different,
     // broken file for P4521 (max_locals too small), so only this converter's output is accepted.
+    // The SEAT trains K4522, P4193, P4517 and P4709 share a second file (2026-12-24): the same code apart from
+    // converter padding and three getView() calls that are invokevirtual there. Each build patches the train's
+    // own file, so a SEAT build keeps SEAT's calls (MibSettings-seat.jar).
     static final String[] TARGET_SHA256S = {
         "7afadc2e226ef2b3444ea0e138e82fda5d839401d58e2beb0bcc00170972ddd6",
+        "fc622110f15955ed845bd20df481fc80e72b4506912d28f7b4d629636f7a82e7",
     };
     static final int FACTORY_VERSION = 46;
     static final String[][] RETURN_HOOKS = {

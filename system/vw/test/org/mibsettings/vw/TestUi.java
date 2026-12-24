@@ -43,6 +43,7 @@ public final class TestUi {
         msdParser();
         sliderWindow();
         pageLifecycle();
+        seatCanvas();
         missingDonorKeepsFactory();
         otherViewsUntouched();
         offSwitchAndFailure();
@@ -233,7 +234,14 @@ public final class TestUi {
         return i;
     }
 
+    /** Fixture sizes are the 1280x640 skin's; a smaller skin draws the same widgets scaled. */
+    static int fx(int v, int width) {
+        return v * width / 1280;
+    }
+
     static Tree tree(String viewName, int width, int height, boolean withSelector) {
+        final int w = width;
+        final int h = height;
         Tree t = new Tree();
         View view = new View();
         view.set_name(viewName);
@@ -267,7 +275,7 @@ public final class TestUi {
         Button plain = new Button();
         plain.set_name("Button");
         plain.set_targetId(SettingsPage.ID_PLAIN_ENTRY);
-        plain.setChildren(new WidgetModel[] {image("ScaleImage", 502, 1139, 80), text("TextLabel", 101603979)});
+        plain.setChildren(new WidgetModel[] {image("ScaleImage", 502, fx(1139, w), fx(80, w)), text("TextLabel", 101603979)});
         plainItem.setChildren(new WidgetModel[] {plain});
 
         WidgetList options = new WidgetList();
@@ -292,8 +300,8 @@ public final class TestUi {
         selector.set_targetId(withSelector ? SettingsPage.ID_SELECTOR : 999);
         Container arrow = new Container();
         arrow.set_name("ArrowGlowContainer");
-        selector.setChildren(new WidgetModel[] {image("ScaleImage", 504, 1139, 80), text("TextLabel", 505),
-            text("CurrentConnectiontype", 506), arrow, image("Separator", 507, 2, 80)});
+        selector.setChildren(new WidgetModel[] {image("ScaleImage", 504, fx(1139, w), fx(80, w)), text("TextLabel", 505),
+            text("CurrentConnectiontype", 506), arrow, image("Separator", 507, 2, fx(80, w))});
         selector.set_dropDownRef(dropDown);
         selector.set_inactiveAreaRef(touch);
         selectorItem.setChildren(new WidgetModel[] {selector});
@@ -301,9 +309,9 @@ public final class TestUi {
 
         Container popup = new Container();
         popup.set_name("MirrorlinkNotificationPopup");
-        popup.setChildren(new WidgetModel[] {image("ScaleImage", SettingsPage.ID_GREY_BAR, 1139, 80)});
-        view.setChildren(new WidgetModel[] {image("BackgroundImage", SettingsPage.ID_BACKGROUND, 1280, 640), headline,
-            image("Frame", SettingsPage.ID_FRAME, 1280, 16), list, dropDown, touch, popup});
+        popup.setChildren(new WidgetModel[] {image("ScaleImage", SettingsPage.ID_GREY_BAR, fx(1139, w), fx(80, w))});
+        view.setChildren(new WidgetModel[] {image("BackgroundImage", SettingsPage.ID_BACKGROUND, w, h), headline,
+            image("Frame", SettingsPage.ID_FRAME, w, 16 * h / 640), list, dropDown, touch, popup});
         t.view = view;
         t.list = list;
         t.viewChildren = view.getChildren();
@@ -849,11 +857,39 @@ public final class TestUi {
         factoryState(t, "missing donor after lifecycle");
 
         hookEnv("canvas");
-        Tree small = tree("SMI_SETUP_MAIN", 800, 480, true);
-        handler = HostRuntime.createdHandler(small.view);
+        Tree odd = tree("SMI_SETUP_MAIN", 1024, 600, true);
+        handler = HostRuntime.createdHandler(odd.view);
         start(handler);
-        check(MenuHook.attachedCount() == 0, "800x480 canvas refused");
-        factoryState(small, "800x480");
+        check(MenuHook.attachedCount() == 0, "1024x600 canvas refused");
+        factoryState(odd, "1024x600");
+    }
+
+    /** The SEAT 8" skin (ScreenRes=1): the same page on 800x480, everything inside the canvas. */
+    static void seatCanvas() throws Exception {
+        hookEnv("seat", 5);
+        Tree t = tree("SMI_SETUP_MAIN", 800, 480, true);
+        Object handler = HostRuntime.createdHandler(t.view);
+        start(handler);
+        check(MenuHook.attachedCount() == 1, "800x480: page attached");
+        SettingsPage page = MenuHook.pageOf((de.vw.mib.view.internal.AbstractViewHandler) handler);
+        check(page.isPageVisible(), "800x480: page up");
+        installSetter(Path.of(MenuHook.appsDir));
+        check(page.rowCount() == 6, "800x480: all 6 apps: " + page.rowCount());
+        WidgetModel[] vc = t.view.getChildren();
+        WidgetModel pageNode = vc[vc.length - 2];
+        check(pageNode.get_width() == 800 && pageNode.get_height() == 480, "800x480: page covers the canvas");
+        String out = page.boundsReport(800, 480);
+        check(out.length() == 0, "800x480: every row, label and value inside the canvas: " + out);
+        page.action(SettingsPage.ACTION_ROW);
+        page.action(SettingsPage.ACTION_ROW);
+        page.action(SettingsPage.ACTION_ROW + 1);
+        check(page.isPopupVisible(), "800x480: choices open");
+        out = page.boundsReport(800, 480);
+        check(out.length() == 0, "800x480: choices inside the canvas: " + out);
+        page.action(SettingsPage.ACTION_DISMISS);
+        check(!page.isPopupVisible(), "800x480: choices close");
+        HostRuntime.setLifeCycle(handler, 3);
+        HostRuntime.call(handler, "deinit");
     }
 
     static void otherViewsUntouched() throws Exception {

@@ -9,6 +9,9 @@ S=$R/build/sd
 O=$S/MibSettings
 rm -rf "$S"; mkdir -p "$O/apps" "$O/GEM" "$O/final"
 cp "$R/build/vw/MibSettings.jar" "$O/"
+# the SEAT 800x480 build (system/vw/build.sh <SEAT lsd.jar> build/vw-seat), listed in TRAINS
+if [ -f "$R/build/vw-seat/MibSettings.jar" ]; then cp "$R/build/vw-seat/MibSettings.jar" "$O/MibSettings-seat.jar"; fi
+grep -q 'MibSettings-seat.jar' "$R/system/vw/sd/TRAINS" && [ ! -f "$O/MibSettings-seat.jar" ] && { echo "TRAINS lists MibSettings-seat.jar: build build/vw-seat first"; exit 1; }
 cp "$R/system/vw/sd/install.sh" "$R/system/vw/sd/uninstall.sh" "$R/system/vw/sd/status.sh" "$R/system/vw/sd/page.sh" "$R/system/vw/sd/page_off.sh" "$R/system/vw/sd/page_on.sh" "$R/system/vw/sd/TRAINS" "$R/system/vw/sd/README.txt" "$O/"
 cp "$R/system/vw/sd/GEM/mib-settings.esd" "$O/GEM/"
 cp "$R/system/vw/sd/final/finalScript.sh" "$R/system/vw/sd/final/update_run.sh" "$O/final/"
@@ -31,5 +34,5 @@ bad=$(perl -ne 'if (/\r|[^\x00-\x7F]/) { print "$ARGV\n"; close ARGV }' "$O"/*.s
 [ -z "$bad" ] || { echo "REJECTED: CR or non-ASCII in: $bad"; exit 1; }
 VER="test-$(date +%y%m%d%H%M)-$(git -C "$R" rev-parse --short HEAD 2>/dev/null || echo local)"
 python3 "$R/tools/make_metainfo.py" "$S" "$VER"
-(cd "$O" && shasum -a 256 MibSettings.jar *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh icons/*.png > SHA256SUMS.txt)
+(cd "$O" && shasum -a 256 MibSettings*.jar *.sh TRAINS apps/*.msd apps/*.idx GEM/*.esd final/*.sh icons/*.png > SHA256SUMS.txt)
 echo "$S  ($VER)"; (cd "$S" && find . -type f | sort)

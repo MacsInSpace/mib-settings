@@ -29,7 +29,7 @@ LSD=$LSD_DIR/lsd.sh
 NEW=$LSD_DIR/lsd.sh.mset_new
 BACKUP=$LSD_DIR/lsd.sh.before_MibSettings
 APPS=$LSD_DIR/mibsettings/apps
-JAR=$HERE/MibSettings.jar
+JAR=
 UNIT_JAR=$LSD_DIR/jars/MibSettings.jar
 # green menu screen: shipped with /fs/sda0 paths, installed pointing at this card
 ESD_SRC=$HERE/GEM/mib-settings.esd
@@ -64,14 +64,15 @@ for f in ${MSET_TEST_VERSION:-/net/rcc/dev/shmem/version.txt /dev/shmem/version.
     fi
 done
 say "Train: $TRAIN"
-PINNED=no
-while read -r T; do
+# a line is a train, then the jar made for it if it is not MibSettings.jar (the SEAT 800x480 build)
+while read -r T J; do
     case "$T" in ''|'#'*) continue ;; esac
     # units report a numbered variant of the train: MHI2_ER_VWG13_P4521_2
-    case "$TRAIN" in "$T"|"$T"_[0-9]*) PINNED=yes ;; esac
+    case "$TRAIN" in "$T"|"$T"_[0-9]*) JAR=$HERE/${J:-MibSettings.jar} ;; esac
 done < "$HERE/TRAINS"
-[ "$PINNED" = yes ] || fail "this build is made for the trains in TRAINS only. Yours is $TRAIN."
-[ -f "$JAR" ] || fail "MibSettings.jar is missing from $HERE"
+[ -n "$JAR" ] || fail "this build is made for the trains in TRAINS only. Yours is $TRAIN."
+[ -f "$JAR" ] || fail "${JAR##*/} is missing from $HERE"
+say "Jar: ${JAR##*/}"
 case "$JAR" in *' '*|*'"'*) fail "card path has a space or quote: $JAR" ;; esac
 [ -r "$LSD" ] || fail "missing $LSD"
 grep -q '^\$J9 ' "$LSD" || fail "no Java launch line in lsd.sh (not the VW layout)"

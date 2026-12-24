@@ -12,6 +12,7 @@
 - [ ] Every new `/tmp` log has a size cap and is listed in `tests/test_rules.sh` (rule 5)
 - [ ] No addresses, names, phone numbers, VINs or IMSIs in logs or commits (rule 6)
 - [ ] Off by default, and nothing changes for other cars (rule 7)
+- [ ] Patched factory classes pinned and built from each train's own file; positions from the canvas (rule 8)
 - [ ] No firmware files or classes taken from them; no build output (rule 9)
 - [ ] Writers and actions run only through `mset.sh` from the index; `apply` matches when the app reads it (rule 10)
 - [ ] `sh tests/test_rules.sh`, `tests/test_msd.py` and `tests/test_mset.sh` pass
