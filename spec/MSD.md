@@ -94,7 +94,8 @@ App property `remember PATH`: the app's own file of the owner's choices. After a
 next install keeps the choice. mib-cluster-map uses `gal_dualscreen.owner.conf`.
 `level`: `normal` | `advanced` (default `normal`).
 
-A slider shows its stored number and offers the steps one and five either side of it.
+A slider shows its stored number and offers the steps one and ten either side of it.
+Use a step of 1 when an installer may write any number: a value off the steps can be left, but not picked again.
 A value not in `values` / outside `limits` is shown as "other: VALUE" (a slider: the number) and is never
 rewritten unless the owner picks a new one.
 

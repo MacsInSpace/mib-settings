@@ -49,6 +49,20 @@ def main():
         if "A restart /mnt/app/eso/lib/gal_dualscreen/soft_restart.sh" not in cm or "W CLUSTERMAP_PICTURE " not in cm:
             fails += 1
             print("FAIL: cluster-map restart action or picture writer not indexed")
+        # every setting that names a writer gets its W line, whatever its type (a slider's was
+        # missing: the page said "Saved" and nothing moved, Golf, 2026-12-24)
+        for f in list((ROOT / "apps").glob("*.msd")) + list((ROOT / "examples").glob("*.msd")):
+            key = own = None
+            for line in f.read_text().splitlines() + ["info END"]:
+                w = line.split()
+                if line[:1].strip() and w and w[0] in ("switch", "choice", "slider", "tristate", "info", "action", "group"):
+                    key, own = (w[1] if len(w) > 1 else None), False
+                elif key and w[:1] == ["store"]:
+                    own = True
+                elif key and w[:1] == ["writer"] and not own:
+                    if f"W {key} " not in (t / f"{f.stem}.idx").read_text():
+                        fails += 1
+                        print(f"FAIL: {f.name}: {key} has a writer but no W line")
         for name, text in BAD.items():
             p = t / "bad.msd"
             p.write_text(text)

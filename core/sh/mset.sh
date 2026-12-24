@@ -184,9 +184,17 @@ set_by_writer()
     [ -f "$WRITER" ] || fail "$KEY: the app's writer $WRITER is missing; install the app again"
     lock
     log "$APP: $KEY $OLD -> $VAL by $WRITER"
-    /bin/sh "$WRITER" "$KEY" "$VAL"
+    # to a file, so a writer that takes long goes on when the page stops waiting
+    WOUT="$LOCKDIR/mset-$APP.writer"
+    /bin/sh "$WRITER" "$KEY" "$VAL" > "$WOUT" 2>&1
     RC=$?
-    [ $RC -eq 0 ] || fail "$KEY: the app's writer refused (exit $RC)"
+    cat "$WOUT"
+    if [ $RC -ne 0 ]; then
+        # the writer's last line says why, and is what the page shows
+        WHY=$(awk 'NF { l = $0 } END { print l }' "$WOUT")
+        [ -n "$WHY" ] || WHY="$KEY: the app's writer refused (exit $RC)"
+        fail "$WHY"
+    fi
     GOT=$(kv_get "$KEY")
     [ "$GOT" = "$VAL" ] || fail "$KEY: read back '$GOT', expected '$VAL'"
     log "$APP: $KEY $OLD -> $VAL (writer)"

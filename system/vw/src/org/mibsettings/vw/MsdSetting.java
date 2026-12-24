@@ -15,7 +15,7 @@ final class MsdSetting extends Setting {
     static final String SAVING = "Saving...";
     static final String APPLYING = "Applying, this can take a minute. Leave the car on.";
     static final String RUNNING = "Running...";
-    private static final int[] WINDOW = new int[] {-5, -1, 0, 1, 5};
+    private static final int[] WINDOW = new int[] {-10, -1, 0, 1, 10};
     private final Msd.App app;
     private final Msd.Item item;
     private final String[] values;
@@ -207,7 +207,7 @@ final class MsdSetting extends Setting {
     }
 
     /**
-     * Every step when they fit; otherwise the stored value with one and five steps either way (fewer at an end), so a
+     * Every step when they fit; otherwise the stored value with one and ten steps either way (fewer at an end), so a
      * long range is crossed in a few picks and still set exactly.
      */
     static String[] sliderWindow(Msd.Item item, String stored) {

@@ -217,32 +217,36 @@ group "Android Auto: size and position"
 
 slider GAL_SECONDARY_DPI
     label    "Size (DPI, larger = bigger)"
-    limits   60 300 5
+    limits   60 300 1
     apply    connect
 
 slider CLUSTERMAP_AA_TOP
     label    "Space at the top"
-    limits   0 300 5
+    limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_BOTTOM
     label    "Space at the bottom"
-    limits   0 300 5
+    limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_LEFT
     label    "Space on the left"
-    limits   0 300 5
+    limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_AA_RIGHT
     label    "Space on the right"
-    limits   0 300 5
+    limits   0 300 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+action aareset
+    label    "Back to this car's tested values"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_aa_size.sh"
 
 group "CarPlay: size and position"
     needs    carplay
@@ -250,33 +254,37 @@ group "CarPlay: size and position"
 # The iPhone draws everything smaller, and more map, on a display declared larger.
 slider CLUSTERMAP_CARPLAY_SCALE
     label    "Size (percent, larger = smaller)"
-    limits   70 200 5
+    limits   70 200 1
     apply    reboot
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_TOP
     label    "Space at the top"
-    limits   0 500 5
+    limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_BOTTOM
     label    "Space at the bottom"
-    limits   0 500 5
+    limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_LEFT
     label    "Space on the left"
-    limits   0 500 5
+    limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
 slider CLUSTERMAP_CARPLAY_RIGHT
     label    "Space on the right"
-    limits   0 500 5
+    limits   0 500 1
     apply    connect
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+
+action cpreset
+    label    "Back to this car's tested values"
+    run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_carplay_size.sh"
 
 group "A6/A7 keys"
     only     *_AU57x_*
