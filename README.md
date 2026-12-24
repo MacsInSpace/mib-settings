@@ -17,9 +17,9 @@ Trains (`system/*/sd/TRAINS`; a train not listed is refused):
 |---|---|---|
 | VW / Skoda (1280x640) | Golf `MHI2_ER_VWG13_P4521` | Skoda `MHI2_ER_SKG13_P4526`, `MHI2_ER_SKG13_P4518`; China `MHI2_CN_VW48x_P0841`, `MHI2_CN_VW48x_P1102` |
 | Audi | A3 `MHI2_ER_AU37x_P5089`, A4 B9 `MHI2_ER_AUG22_K3346` | `MHI2_ER_AUG22_P3241`, `MHI2_US_AUG22_K3345`, `MHI2_US_AUG22_K3347` (A4 B9 build); `MHI2_US_AU37x_K5512`, `MHI2_US_AU37x_P5107` (A3 build) |
-| Audi, own build, host-tested only | | Q2 `MHI2_ER_AU276_P5088`, `MHI2_US_AU276_P5083`; Chinese Q7 `MHI2_CN_AUG22_K0730`; A3 `MHI2_ER_AU37x_P4203`, `MHI2_US_AU37x_P4219` (same activator as the tested builds, their own factory classes) |
+| Audi, own build, host-tested only | | Q2 `MHI2_ER_AU276_P5088`, `MHI2_US_AU276_P5083`; Chinese Q7 `MHI2_CN_AUG22_K0730`; A3 `MHI2_ER_AU37x_P4203`, `MHI2_US_AU37x_P4219`; older A4 B9 `MHI2_ER_AUG22_K2156`, `K2161`, `MHI2_US_AUG22_K2153`, `K2162` (same activator as the tested builds, their own factory classes) |
 
-The SEAT trains have the same code but an 8" 800x480 screen, which the VW page doesn't fit yet. The older A4 B9 trains (`K2153`, `K2156`, `K2161`, `K2162`) need their own build (their factory lacks two text methods the page overrides). A6/A7, TT and Porsche have other settings classes.
+The SEAT trains have the same code but an 8" 800x480 screen, which the VW page doesn't fit yet. A6/A7, TT and Porsche have other settings classes.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.

@@ -21,9 +21,12 @@ for name, want in zip(('Activator', sys.argv[2] + '/SettingsScreenFactory', sys.
     if got != want: sys.exit('FAIL: %s is not the class this build was made for (%s)' % (name, got))
 print('FACTORY_CLASSES_OK')
 PY
-python3 -I - "$VW/src/org/mibsettings/vw" "$H" "$W/src" "$PKG" "$SKIN" <<'PY'
-import pathlib, sys
+python3 -I - "$VW/src/org/mibsettings/vw" "$H" "$W/src" "$PKG" "$SKIN" "$STOCK" <<'PY'
+import pathlib, re, sys, zipfile
 vw, h, out, pkg, skin = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]), sys.argv[4], sys.argv[5]
+# Does this firmware's screen factory base class have text status? (not on the older A4 B9 trains)
+text_status = b'getTextStatus' in zipfile.ZipFile(sys.argv[6]).read('de/audi/atip/hmi/view/AbstractScreenFactory.class')
+print('TEXT_STATUS', 'yes' if text_status else 'no (overrides left out)')
 d = out / 'org/mibsettings/audi'; d.mkdir(parents=True)
 swap = {'Saver.java': [
     ('de.vw.mib.widgets.internal.ServiceManager.eventDispatcher == null', 'Hmi.service == null'),
@@ -42,7 +45,11 @@ for n in ('Msd', 'MsdSetting', 'Pages', 'Saver', 'Setting', 'UiLog'):
 for f in (h / 'src/org/mibsettings/audi').glob('*.java'): (d / f.name).write_text(f.read_text())
 for n, to in (('Activator', 'de/audi/tghu/settings/hmi'), ('AddonScreenFactory', 'org/mibsettings/audi')):
     t = out / to; t.mkdir(parents=True, exist_ok=True)
-    (t / (n + '.java')).write_text((h / 'template' / (n + '.java')).read_text().replace('@PKG@', pkg).replace('@SKIN@', skin))
+    s = (h / 'template' / (n + '.java')).read_text().replace('@PKG@', pkg).replace('@SKIN@', skin)
+    block = re.compile(r'\n[ \t]*// @TEXTSTATUS@ begin.*?// @TEXTSTATUS@ end[^\n]*', re.S)
+    if n == 'AddonScreenFactory' and len(block.findall(s)) != 1: sys.exit('FAIL: text status block not found once')
+    s = block.sub('', s) if not text_status else re.sub(r'[ \t]*// @TEXTSTATUS@ (begin|end)[^\n]*\n', '', s)
+    (t / (n + '.java')).write_text(s)
 PY
 find "$W/src" -name '*.java' > "$W/sources"
 javac --release 8 -g:none -Xlint:-options -nowarn -cp "$STOCK" -d "$W/raw" @"$W/sources"

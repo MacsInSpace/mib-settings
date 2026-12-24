@@ -45,6 +45,8 @@ public class AddonScreenFactory extends SettingsScreenFactory {
         return Texts.ours(id) ? Texts.get(id) : super.getAltText(id);
     }
 
+    // @TEXTSTATUS@ begin: left out by build.sh where the firmware's AbstractScreenFactory has no
+    // text status (older A4 B9 trains: nothing there asks for it)
     public int getTextStatus(int id) {
         return Texts.ours(id) ? 0 : super.getTextStatus(id);
     }
@@ -52,4 +54,5 @@ public class AddonScreenFactory extends SettingsScreenFactory {
     public int getAltTextStatus(int id) {
         return Texts.ours(id) ? 0 : super.getAltTextStatus(id);
     }
+    // @TEXTSTATUS@ end
 }

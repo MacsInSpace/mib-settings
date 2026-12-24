@@ -15,3 +15,8 @@ MHI2_US_AU276_P5083 MibSettings-p5088.jar
 MHI2_CN_AUG22_K0730 MibSettings-k0730.jar
 MHI2_ER_AU37x_P4203 MibSettings-p4203.jar
 MHI2_US_AU37x_P4219 MibSettings-p4203.jar
+# Older A4 B9 (k2156 build, no text-status overrides; same checks as above). Not car-tested yet.
+MHI2_ER_AUG22_K2156 MibSettings-k2156.jar
+MHI2_ER_AUG22_K2161 MibSettings-k2156.jar
+MHI2_US_AUG22_K2153 MibSettings-k2156.jar
+MHI2_US_AUG22_K2162 MibSettings-k2156.jar
