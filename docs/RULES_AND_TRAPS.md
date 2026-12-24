@@ -148,10 +148,11 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
   built for. The VW page draws its 1280x640 layout scaled to 800x480 on SEAT 8" (the factory
   widgets come from that skin, so only our positions scale; rows never closer than the skin's
   own row is tall).
-- **Same code is not the same file.** SEAT's factory `AbstractViewHandler` has the same
-  code as the Golf's apart from converter padding and three `getView()` calls that are
-  `invokevirtual` there. Pin each file and build from the train's own: never ship one
-  train's patched copy to another.
+- **Pin one converter's output.** The older jxe2jar (367e99b) turns the Golf's own
+  `AbstractViewHandler` into another file (padding, and three `getView()` calls made
+  `invokevirtual`); 9eeb45bb gives the car-tested one. Convert every train with 9eeb45bb
+  before comparing. Where a train really has another file (US P3659), build from its own:
+  never ship one train's patched copy to another.
 - **Audi has two widget families.** MHI2Q / evo high (`de.esolutions.hmi.widgets.audi.evo`)
   and older AU57x (`de.audi.tghu.hmi.view`) share the `de.audi.atip` model layer but not
   the widgets; code for one doesn't load on the other.

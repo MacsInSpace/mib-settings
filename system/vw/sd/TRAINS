@@ -11,11 +11,16 @@ MHI2_ER_SKG13_P4526
 MHI2_ER_SKG13_P4518
 MHI2_CN_VW48x_P0841
 MHI2_CN_VW48x_P1102
-# SEAT 8" (800x480, lsd.sh ScreenRes=1): the page scales to the screen. One factory
-# AbstractViewHandler file for all four, built from it (MibSettings-seat.jar); RefCheck, Verify
-# and the host tests pass against each train's own lsd.jxe; its settings screen has every
-# part the page copies (2026-12-24). Not car-tested yet. The older P3302 has other code.
-MHI2_ER_SEG11_K4522 MibSettings-seat.jar
-MHI2_ER_SEG11_P4193 MibSettings-seat.jar
-MHI2_ER_SEG11_P4517 MibSettings-seat.jar
-MHI2_ER_SEG11_P4709 MibSettings-seat.jar
+# SEAT 8" (800x480, the page scales to the screen), the same factory file as P4521 (converted
+# with jxe2jar 9eeb45bb); RefCheck, Verify and the host tests pass against each train's own
+# lsd.jxe, and its skins have every part the page copies (2026-12-24). Not car-tested yet.
+MHI2_ER_SEG11_K4522
+MHI2_ER_SEG11_P4193
+MHI2_ER_SEG11_P4517
+MHI2_ER_SEG11_P4709
+# US Golf P3659: its own factory file, its own build (MibSettings-p3659.jar); the same checks
+# (2026-12-24). Not car-tested yet.
+MHI2_US_VWG13_P3659 MibSettings-p3659.jar
+# Not listed: the VWG11 generation (K3342, K3332, P3301, K2158, K0261; Skoda K3333, K3343,
+# K2129, P2104; SEAT P3302; China P0627). Its menu framework has no screen tree or smart view
+# handler, which the page opens itself with: a port, not a check.

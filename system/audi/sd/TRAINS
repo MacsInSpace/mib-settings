@@ -20,3 +20,19 @@ MHI2_ER_AUG22_K2156 MibSettings-k2156.jar
 MHI2_ER_AUG22_K2161 MibSettings-k2156.jar
 MHI2_US_AUG22_K2153 MibSettings-k2156.jar
 MHI2_US_AUG22_K2162 MibSettings-k2156.jar
+# evohighmmikombi (A4/A5/Q5 AU43x/AU62x): the evohigh Activator with its own package and skin;
+# own builds (system/audi/CARS m5098, m3331, m1074, m1075, m2569). RefCheck, Verify and the host
+# tests pass against each train's own lsd.jxe; card test with each train's own lsd.sh
+# (2026-12-24). Not car-tested yet.
+MHI2_ER_AU43x_P5098 MibSettings-m5098.jar
+MHI2_ER_AU62x_P5099 MibSettings-m5098.jar
+MHI2_US_AU43x_P5124 MibSettings-m5098.jar
+MHI2_US_AU43x_P5180 MibSettings-m5098.jar
+MHI2_US_AU62x_P5125 MibSettings-m5098.jar
+MHI2_US_AU62x_P5181 MibSettings-m5098.jar
+MHI2_ER_AU62x_K3331 MibSettings-m3331.jar
+MHI2_ER_AU43x_K1074 MibSettings-m1074.jar
+MHI2_US_AU43x_K1075 MibSettings-m1075.jar
+MHI2_US_AU43x_K1083 MibSettings-m1075.jar
+MHI2_US_AU62x_K2569 MibSettings-m2569.jar
+MHI2_US_AU62x_K2588 MibSettings-m2569.jar

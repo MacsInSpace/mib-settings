@@ -9,9 +9,13 @@ S=$R/build/sd
 O=$S/MibSettings
 rm -rf "$S"; mkdir -p "$O/apps" "$O/GEM" "$O/final"
 cp "$R/build/vw/MibSettings.jar" "$O/"
-# the SEAT 800x480 build (system/vw/build.sh <SEAT lsd.jar> build/vw-seat), listed in TRAINS
-if [ -f "$R/build/vw-seat/MibSettings.jar" ]; then cp "$R/build/vw-seat/MibSettings.jar" "$O/MibSettings-seat.jar"; fi
-grep -q 'MibSettings-seat.jar' "$R/system/vw/sd/TRAINS" && [ ! -f "$O/MibSettings-seat.jar" ] && { echo "TRAINS lists MibSettings-seat.jar: build build/vw-seat first"; exit 1; }
+# trains with their own build: TRAINS names MibSettings-<name>.jar, built with
+#   system/vw/build.sh <that train's lsd.jar> build/vw-<name>
+for j in $(awk '!/^#/ && NF > 1 { print $2 }' "$R/system/vw/sd/TRAINS" | sort -u); do
+    n=${j#MibSettings-}; n=${n%.jar}
+    [ -f "$R/build/vw-$n/MibSettings.jar" ] || { echo "TRAINS lists $j: build build/vw-$n first"; exit 1; }
+    cp "$R/build/vw-$n/MibSettings.jar" "$O/$j"
+done
 cp "$R/system/vw/sd/install.sh" "$R/system/vw/sd/uninstall.sh" "$R/system/vw/sd/status.sh" "$R/system/vw/sd/page.sh" "$R/system/vw/sd/page_off.sh" "$R/system/vw/sd/page_on.sh" "$R/system/vw/sd/TRAINS" "$R/system/vw/sd/README.txt" "$O/"
 cp "$R/system/vw/sd/GEM/mib-settings.esd" "$O/GEM/"
 cp "$R/system/vw/sd/final/finalScript.sh" "$R/system/vw/sd/final/update_run.sh" "$O/final/"

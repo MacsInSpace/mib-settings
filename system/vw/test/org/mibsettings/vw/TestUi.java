@@ -685,7 +685,12 @@ public final class TestUi {
             }
         };
         de.vw.mib.desktop.internal.ScreenAreaDude area = desk.getScreenAreaDude("ScreenAreaStage");
-        area.setAnimationBlockingEnabled(true); // switch at once, no animation clock on the host
+        // switch at once, no animation clock on the host (older trains such as US P3659 have no such switch)
+        try {
+            area.getClass().getMethod("setAnimationBlockingEnabled", boolean.class).invoke(area, Boolean.TRUE);
+        } catch (NoSuchMethodException e) {
+            // nothing to switch off
+        }
         java.lang.reflect.Method enter = area.getClass().getDeclaredMethod("enterView",
                 de.vw.mib.desktop.internal.viewhandler.SmartViewHandler.class);
         enter.setAccessible(true);

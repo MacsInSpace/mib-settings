@@ -17,10 +17,12 @@ Trains (`system/*/sd/TRAINS`; a train not listed is refused):
 |---|---|---|
 | VW / Skoda (1280x640) | Golf `MHI2_ER_VWG13_P4521` | Skoda `MHI2_ER_SKG13_P4526`, `MHI2_ER_SKG13_P4518`; China `MHI2_CN_VW48x_P0841`, `MHI2_CN_VW48x_P1102` |
 | Audi | A3 `MHI2_ER_AU37x_P5089`, A4 B9 `MHI2_ER_AUG22_K3346` | `MHI2_ER_AUG22_P3241`, `MHI2_US_AUG22_K3345`, `MHI2_US_AUG22_K3347` (A4 B9 build); `MHI2_US_AU37x_K5512`, `MHI2_US_AU37x_P5107` (A3 build) |
-| SEAT 8" (800x480), own build, host-tested only | | `MHI2_ER_SEG11_K4522`, `MHI2_ER_SEG11_P4193`, `MHI2_ER_SEG11_P4517`, `MHI2_ER_SEG11_P4709` (`MibSettings-seat.jar`: the same page scaled to the screen) |
+| SEAT 8" (800x480), host-tested only | | `MHI2_ER_SEG11_K4522`, `MHI2_ER_SEG11_P4193`, `MHI2_ER_SEG11_P4517`, `MHI2_ER_SEG11_P4709` (the Golf's jar; the page scales to the screen) |
+| VW, own build, host-tested only | | US Golf `MHI2_US_VWG13_P3659` (`MibSettings-p3659.jar`) |
+| Audi A4/A5/Q5 (evohighmmikombi), own builds, host-tested only | | `MHI2_ER_AU43x_P5098`, `MHI2_ER_AU62x_P5099`, `MHI2_US_AU43x_P5124`, `P5180`, `MHI2_US_AU62x_P5125`, `P5181`, `MHI2_ER_AU62x_K3331`, `MHI2_ER_AU43x_K1074`, `MHI2_US_AU43x_K1075`, `K1083`, `MHI2_US_AU62x_K2569`, `K2588` |
 | Audi, own build, host-tested only | | Q2 `MHI2_ER_AU276_P5088`, `MHI2_US_AU276_P5083`; Chinese Q7 `MHI2_CN_AUG22_K0730`; A3 `MHI2_ER_AU37x_P4203`, `MHI2_US_AU37x_P4219`; older A4 B9 `MHI2_ER_AUG22_K2156`, `K2161`, `MHI2_US_AUG22_K2153`, `K2162` (same activator as the tested builds, their own factory classes) |
 
-The VW page scales its layout to the screen it finds: 1280x640 (VW, Skoda) and 800x480 (SEAT 8"); any other size leaves the menu stock. The older SEAT `P3302` has other factory code. A6/A7, TT and Porsche have other settings classes.
+The VW page scales its layout to the screen it finds: 1280x640 (VW, Skoda) and 800x480 (SEAT 8"); any other size leaves the menu stock. Not covered yet (each needs a port, not a check): the VWG11 generation (VW K3342, K3332, P3301, K2158, K0261; Skoda K3333, K3343, K2129, P2104; SEAT P3302; China P0627), whose menu framework the page can't open itself in; Audi A6/A7/A8 (`mibhigh3d`, another widget layer, [docs/AUDI_OLD.md](docs/AUDI_OLD.md)); Porsche (`pgen2high`, `porschehigh`); MHI2Q units.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what the reference projects do, the HMI
   families, what GEM can and can't do, checks against real firmware.

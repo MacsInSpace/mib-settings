@@ -128,21 +128,27 @@ same_file "$L" "$T/orig.sh" && [ ! -f "$L.before_MibSettings" ] && [ ! -f "$L.ms
 setup; run install.sh; echo "# other mod" >> "$L"; run uninstall.sh
 [ -f "$L.before_MibSettings" ] && grep -q '^# other mod$' "$L" && ok || bad "uninstall: backup and the other mod's line kept"
 
-# SEAT 8": its own build (MibSettings-seat.jar), copied to the unit under the usual name
-setup; echo "seatjar" > "$T/card/MibSettings/MibSettings-seat.jar"
+# a train with its own build (US P3659: MibSettings-p3659.jar), copied to the unit under the usual name
+setup; echo "p3659jar" > "$T/card/MibSettings/MibSettings-p3659.jar"
+echo "Current train = 'MHI2_US_VWG13_P3659_2'" > "$T/version.txt"
+run install.sh; RC=$?
+[ $RC -eq 0 ] && same_file "$T/card/MibSettings/MibSettings-p3659.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" \
+    && grep -q 'Jar: MibSettings-p3659.jar' "$T/out" && ok || { bad "P3659 gets its own jar (rc=$RC)"; cat "$T/out"; }
+grep -c '# mib-settings$' "$L" | grep -q '^1$' && ok || bad "P3659: one jar line"
+setup; echo "Current train = 'MHI2_US_VWG13_P3659'" > "$T/version.txt"
+run install.sh; RC=$?
+[ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && grep -q 'MibSettings-p3659.jar is missing' "$T/out" && ok || bad "P3659 without its jar refused (rc=$RC)"
+# SEAT 8" gets the same jar as the Golf
+setup; echo "p3659jar" > "$T/card/MibSettings/MibSettings-p3659.jar"
 echo "Current train = 'MHI2_ER_SEG11_P4709_1'" > "$T/version.txt"
-run install.sh; RC=$?
-[ $RC -eq 0 ] && same_file "$T/card/MibSettings/MibSettings-seat.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" \
-    && grep -q 'Jar: MibSettings-seat.jar' "$T/out" && ok || { bad "SEAT gets the SEAT jar (rc=$RC)"; cat "$T/out"; }
-grep -c '# mib-settings$' "$L" | grep -q '^1$' && ok || bad "SEAT: one jar line"
-setup; echo "Current train = 'MHI2_ER_SEG11_P4709'" > "$T/version.txt"
-run install.sh; RC=$?
-[ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && grep -q 'MibSettings-seat.jar is missing' "$T/out" && ok || bad "SEAT without its jar refused (rc=$RC)"
-setup; echo "Current train = 'MHI2_ER_SEG11_P3302'" > "$T/version.txt"
-run install.sh; RC=$?
-[ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "older SEAT P3302 refused (rc=$RC)"
-# the Golf still gets MibSettings.jar when the SEAT jar is on the card too
-setup; echo "seatjar" > "$T/card/MibSettings/MibSettings-seat.jar"
+run install.sh; same_file "$T/card/MibSettings/MibSettings.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" && ok || bad "SEAT gets MibSettings.jar"
+for old in MHI2_ER_SEG11_P3302 MHI2_ER_VWG11_K3342; do
+    setup; echo "Current train = '$old'" > "$T/version.txt"
+    run install.sh; RC=$?
+    [ $RC -ne 0 ] && same_file "$L" "$T/orig.sh" && ok || bad "$old refused (rc=$RC)"
+done
+# the Golf still gets MibSettings.jar when another train's jar is on the card too
+setup; echo "p3659jar" > "$T/card/MibSettings/MibSettings-p3659.jar"
 run install.sh; same_file "$T/card/MibSettings/MibSettings.jar" "$T/app/eso/hmi/lsd/jars/MibSettings.jar" && ok || bad "Golf keeps MibSettings.jar"
 
 # a longer train number is not a variant: refused, nothing written

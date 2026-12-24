@@ -77,10 +77,10 @@ A change for one car must not change anything for the others.
 - Nothing polls faster than every 2 s.
 - Nothing about one app in the page's code: what it shows comes from the app's `.msd`.
 - No paths from your own machine in build scripts.
-- Pin each factory class file you patch, and build from the train's own file. The same
-  code can be a different file (SEAT's `AbstractViewHandler` calls `getView()` another
-  way): never ship one train's patched copy to another. A train that needs its own build
-  names its jar in `TRAINS`.
+- Pin each factory class file you patch, converted with jxe2jar 9eeb45bb (another
+  converter gives another file), and build from the train's own file: never ship one
+  train's patched copy to another. A train that needs its own build names its jar in
+  `TRAINS`.
 - No fixed screen positions: place the page from the canvas it finds, and leave the menu
   stock on a size you haven't tested.
 
