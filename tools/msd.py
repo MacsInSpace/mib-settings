@@ -136,6 +136,10 @@ def validate(path, elems):
         if w is not None and (not w.startswith("/") or not SAFE.match(w) or CARD_FIXED.match(w)):
             raise MsdError(f"line {e['line']}: writer must be a /path on the unit")
         e["writer"] = w
+        fits = one(e, "fits", False)
+        if fits is not None and (t != "choice" or not KEY.match(fits)):
+            raise MsdError(f"line {e['line']}: fits KEY is for a choice: offer only the values listed in KEY")
+        e["fits"] = fits
         aliases = p.get("alias") or []
         for a in aliases:
             if len(a) != 2:
@@ -203,16 +207,21 @@ def index(elems):
             out.append(f"{k} {p[k][0]}")
     for e in elems[1:]:
         t = e["type"]
-        if t in ("switch", "tristate", "choice", "slider") and (e.get("own") or e.get("writer")):
+        if t in ("switch", "tristate", "choice", "slider") and e.get("own"):
             # stores this mset.sh doesn't write itself yet; it refuses these keys
             out.append(f"X {e['name']} own-store")
         if t in ("switch", "tristate", "choice"):
             out.append(f"C {e['name']} {e['apply']} " + " ".join(e["values"]))
+            if e.get("writer") and not e.get("own"):
+                # the app's own setter does the write (mset.sh set_by_writer)
+                out.append(f"W {e['name']} {e['writer']}")
         elif t == "slider":
             lo, hi, st = e["limits"]
             out.append(f"R {e['name']} {e['apply']} {lo} {hi} {st}")
         elif t == "info":
             out.append(f"I {e['name']}")
+        elif t == "action":
+            out.append(f"A {e['name']} {one(e, 'run')}")
     return "\n".join(out) + "\n"
 
 

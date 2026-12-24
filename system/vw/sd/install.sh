@@ -159,9 +159,13 @@ if [ -f "$HERE/mset.sh" ]; then
 else
     say "No mset.sh on the card: the page shows values only."
 fi
-# the HOME tile's icon (a missing icon leaves the tile without a picture, nothing else)
-if [ -f "$HERE/icons/tile.png" ]; then
-    cp "$HERE/icons/tile.png" "$LSD_DIR/mibsettings/tile.png" && say "HOME tile icon installed." ||
+# the HOME tile's icon (a missing icon leaves the tile without a picture, nothing else).
+# Skoda's menu has picture tiles, so Skoda trains (MHI2_*_SKG*) get a picture tile
+# (pepsonEL, #349); VW and SEAT keep the rocket.
+TILE=tile.png
+case "$TRAIN" in MHI2_*_SKG*) if [ -f "$HERE/icons/tile_skoda.png" ]; then TILE=tile_skoda.png; fi ;; esac
+if [ -f "$HERE/icons/$TILE" ]; then
+    cp "$HERE/icons/$TILE" "$LSD_DIR/mibsettings/tile.png" && say "HOME tile icon installed ($TILE)." ||
         say "Note: the HOME tile icon could not be copied."
 fi
 if [ -f "$ESD_SRC" ] && [ -d "$ENGDEFS" ]; then

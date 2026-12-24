@@ -36,9 +36,16 @@ def main():
                 fails += 1
                 print(f"FAIL: {f.name}: {r.stderr.strip()}")
         idx = (t / "chrzanowy-aid-carplay.idx").read_text()
-        if "X PMCP_AA_OUTPUT own-store" not in idx:
+        if "W PMCP_AA_OUTPUT /mnt/app/carplaymaps/mset_writer.sh" not in idx or "X PMCP_AA_OUTPUT" in idx:
             fails += 1
-            print("FAIL: writer key not marked X")
+            print("FAIL: writer key not indexed as C + W")
+        if "X SPEEDLIMIT_MODE own-store" not in idx:
+            fails += 1
+            print("FAIL: own-store key not marked X")
+        cm = (t / "mib-cluster-map.idx").read_text()
+        if "A restart /mnt/app/eso/lib/gal_dualscreen/soft_restart.sh" not in cm or "W CLUSTERMAP_PICTURE " not in cm:
+            fails += 1
+            print("FAIL: cluster-map restart action or picture writer not indexed")
         for name, text in BAD.items():
             p = t / "bad.msd"
             p.write_text(text)

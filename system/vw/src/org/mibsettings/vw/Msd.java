@@ -27,7 +27,7 @@ final class Msd {
         boolean installed;
     }
 
-    /** One element: switch, tristate, choice, slider, info (actions are not rows in this build). */
+    /** One element: switch, tristate, choice, slider, info, or action (a row with one choice that runs it). */
     static final class Item {
         String group = "";
         boolean advanced;
@@ -39,6 +39,10 @@ final class Msd {
         String[] names = new String[0];
         int min, max, step;
         String apply = "reboot";
+        /** choice: offer only the values listed in this key's stored value (the app's installer writes it) */
+        String fits;
+        /** action: what mset.sh runs (the page only passes the action's id) */
+        String run;
     }
 
     /** Where the unit names its train (Current train = 'MHI2_ER_VWG13_P4521_2'). Host tests point it elsewhere. */
@@ -216,7 +220,6 @@ final class Msd {
                         item.only = groupOnly;
                         all.addElement(item);
                     }
-                    // action: not shown in this build
                     continue;
                 }
                 if (inGroup) {
@@ -262,7 +265,7 @@ final class Msd {
 
     static boolean isRow(String type) {
         return type.equals("switch") || type.equals("tristate") || type.equals("choice") || type.equals("slider")
-                || type.equals("info");
+                || type.equals("info") || type.equals("action");
     }
 
     private static void property(Item item, String[] t, int n) {
@@ -283,6 +286,10 @@ final class Msd {
             item.advanced = t[1].equals("advanced");
         } else if (name.equals("only")) {
             item.only = rest(t);
+        } else if (name.equals("fits") && t.length == 2) {
+            item.fits = t[1];
+        } else if (name.equals("run") && t.length == 2) {
+            item.run = t[1];
         } else if (name.equals("limits") && t.length == 4) {
             item.min = Integer.parseInt(t[1]);
             item.max = Integer.parseInt(t[2]);
@@ -306,6 +313,13 @@ final class Msd {
             if (item.names.length != item.values.length) {
                 item.names = item.values;
             }
+        } else if (item.type.equals("action")) {
+            if (item.run == null || item.run.length() == 0) {
+                throw new IllegalStateException(new StringBuffer(item.key).append(": action needs run").toString());
+            }
+            item.values = new String[] {"run"};
+            item.names = new String[] {"Start"};
+            item.apply = "live";
         } else if (item.type.equals("slider")) {
             if (item.step <= 0 || item.min >= item.max) {
                 throw new IllegalStateException(new StringBuffer(item.key).append(": limits").toString());

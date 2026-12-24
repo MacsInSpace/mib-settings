@@ -65,7 +65,7 @@ action savelogs
 |---|---|---|
 | `switch KEY` | `label`, `on`, `off` | `default`, `apply`, `level`, `help`, `label.xx` |
 | `tristate KEY` | `label`, `values` (3, first is the auto value) | `names`, ... |
-| `choice KEY` | `label`, `values` (2-16) | `names`, ... |
+| `choice KEY` | `label`, `values` (2-16) | `names`, `fits KEY2`, ... |
 | `slider KEY` | `label`, `limits MIN MAX STEP` (integers) | `unit`, ... |
 | `info KEY` | `label` | `help` |
 | `action ID` | `label`, `run` | `confirm "text"`, `level` |
@@ -139,5 +139,17 @@ generation counter, a change must touch several files, or the app refuses change
 some states. The framework still checks the value against the definition, takes the
 lock and logs; the writer does the write.
 
-Until the setter supports these, `msd.py` marks every setting with its own store or a
-writer as `X KEY` in the index, and `mset.sh` refuses to change it. The page shows it.
+A setting in the app's `kv` store with a writer is indexed as `C` plus `W KEY PATH`:
+`mset.sh set` checks the value, takes the lock, runs `/bin/sh PATH KEY VALUE` and reads
+the value back from the store (the writer must write the KEY line). A setting with its
+own store is still `X KEY`: `mset.sh` refuses to change it, and the page shows it.
+
+`fits KEY2` (on a choice): the page offers only the values listed, space-separated, in
+KEY2's stored value, for an app whose installer knows what this car can use (cluster-map
+writes `CLUSTERMAP_PICTURE_FITS=std full 720p` from the cockpit window and the decoder).
+When KEY2 is missing, every value is offered. The setter still accepts any listed value;
+the app's writer refuses one that doesn't fit.
+
+An action is indexed as `A ID PATH`. `mset.sh run APP ID` runs only that path (a
+`card:FOLDER/FILE` is looked for on every card and stick), under the app's lock. Exit 0
+and 3 (nothing to do) count as done; the page shows the script's last line.

@@ -163,6 +163,76 @@ writable()
     return 1
 }
 
+# writer_of KEY: the app's own setter for KEY (index line "W KEY PATH"), or empty
+writer_of()
+{
+    WRITER=
+    while read -r T K P REST; do
+        if [ "$T" = W ] && [ "$K" = "$1" ]; then WRITER=$P; fi
+    done < "$IDX"
+    case "$WRITER" in
+        ''|/*) ;;
+        *) fail "$1: writer must be an absolute path" ;;
+    esac
+    return 0
+}
+
+# set_by_writer: the value was checked; the app's writer does the write (it backs up,
+# remounts and remembers in its own way), then the value is read back from the store.
+set_by_writer()
+{
+    [ -f "$WRITER" ] || fail "$KEY: the app's writer $WRITER is missing; install the app again"
+    lock
+    log "$APP: $KEY $OLD -> $VAL by $WRITER"
+    /bin/sh "$WRITER" "$KEY" "$VAL"
+    RC=$?
+    [ $RC -eq 0 ] || fail "$KEY: the app's writer refused (exit $RC)"
+    GOT=$(kv_get "$KEY")
+    [ "$GOT" = "$VAL" ] || fail "$KEY: read back '$GOT', expected '$VAL'"
+    log "$APP: $KEY $OLD -> $VAL (writer)"
+    case "$APPLY" in
+        live)    echo "$KEY = $VAL" ;;
+        connect) echo "$KEY = $VAL (next phone connection)" ;;
+        *)       echo "$KEY = $VAL (takes effect after a unit restart)" ;;
+    esac
+    return 0
+}
+
+# cmd_run APP ID: runs the app's action ID (index line "A ID PATH"; card:FOLDER/FILE
+# is looked for on every card and stick). Only paths from the index ever run.
+cmd_run()
+{
+    APP=$1 ID=$2
+    [ -n "$ID" ] || fail "usage: run APP ACTION"
+    load_app "$APP"
+    RUN=
+    while read -r T K P REST; do
+        if [ "$T" = A ] && [ "$K" = "$ID" ]; then RUN=$P; fi
+    done < "$IDX"
+    [ -n "$RUN" ] || fail "$ID is not an action of $APP"
+    case "$RUN" in
+        card:*)
+            REL=${RUN#card:}
+            RUN=
+            # every card and stick: they mount under /fs in whichever slot (rule 4)
+            for M in /fs/*; do
+                if [ -f "$M/$REL" ]; then RUN="$M/$REL"; break; fi
+            done
+            [ -n "$RUN" ] || fail "$ID needs the app's card ($REL not found on a card)"
+            ;;
+        /*) [ -f "$RUN" ] || fail "$ID: $RUN is missing; install the app again" ;;
+        *) fail "$ID: bad path" ;;
+    esac
+    lock
+    log "$APP: run $ID ($RUN)"
+    /bin/sh "$RUN"
+    RC=$?
+    log "$APP: run $ID exit $RC"
+    # 3 = nothing to do (the app's own scripts' convention): not a failure
+    [ $RC -eq 0 ] || [ $RC -eq 3 ] || exit 1
+    return 0
+}
+
 cmd_set()
 {
     APP=$1 KEY=$2 VAL=$3
@@ -177,6 +247,11 @@ cmd_set()
     OLD=$(kv_get "$KEY")
     if [ "$OLD" = "$VAL" ]; then
         echo "$KEY is already $VAL"
+        return 0
+    fi
+    writer_of "$KEY"
+    if [ -n "$WRITER" ]; then
+        set_by_writer
         return 0
     fi
     lock
@@ -295,7 +370,8 @@ cmd_show()
 
 case "$1" in
     set)  cmd_set "$2" "$3" "$4" ;;
+    run)  cmd_run "$2" "$3" ;;
     get)  cmd_get "$2" "$3" ;;
     show) cmd_show "$2" ;;
-    *)    echo "usage: $0 show [APP] | get APP KEY | set APP KEY VALUE"; exit 2 ;;
+    *)    echo "usage: $0 show [APP] | get APP KEY | set APP KEY VALUE | run APP ACTION"; exit 2 ;;
 esac

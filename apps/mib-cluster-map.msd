@@ -1,7 +1,11 @@
 # mib-settings definition for mib-cluster-map
 #
 # Writable here = every setting the running software reads again from the installed
-# settings file, at the next phone connection (player), the next start (hook) or at once.
+# settings file: at once (the HMI), or at the next phone connection. The hook lives in gal,
+# which the unit starts anew for every phone (or wireless adapter) connection and which
+# reads the file each time (a new gal pid per connection on every car's log; #312's frame
+# size changed in one boot), so "connect" covers the hook's settings too. "Restart the
+# cluster map now" makes that connection happen without unplugging.
 # The page also writes the owner's saved lines (gal_dualscreen.owner.conf) so the next
 # cluster-map install keeps the choice.
 # "apply install" = needs the installer: it adds or removes a jar or preload (CarPlay map,
@@ -28,7 +32,7 @@ switch GAL_DUALSCREEN_ENABLE
     on       1
     off      0
     default  1
-    apply    reboot
+    apply    connect
     help     "Off leaves everything installed (for a wireless adapter that stops working with the map)."
 
 choice GAL_SECONDARY_UI_THEME
@@ -36,7 +40,7 @@ choice GAL_SECONDARY_UI_THEME
     values   0 1 2
     names    "Follow the headlights" "Always light" "Always dark"
     default  0
-    apply    reboot
+    apply    connect
     help     "Waze stays dark whatever is set."
 
 switch CLUSTERMAP_SPLASH
@@ -52,6 +56,12 @@ switch CLUSTERMAP_CARPLAY
     off      0
     default  1
     apply    install
+
+# Changed settings count at the next phone connection; this makes one now (Android Auto
+# drops and comes back), for a wireless adapter that stays plugged in.
+action restart
+    label    "Restart the cluster map now"
+    run      "/mnt/app/eso/lib/gal_dualscreen/soft_restart.sh"
 
 group "Picture"
 
@@ -69,12 +79,16 @@ switch GAL_PLAYER_REASSERT
     default  0
     apply    connect
 
-switch CLUSTERMAP_FULL_FRAME
-    label    "Sharper map (full frame)"
-    on       1
-    off      0
-    default  0
-    apply    install
+# The picture sizes this car can use: the installer lists them in CLUSTERMAP_PICTURE_FITS
+# from the cockpit window and the decoder; full_frame.sh writes the choice and checks it again.
+choice CLUSTERMAP_PICTURE
+    label    "Picture"
+    values   std full 720p 1080p
+    names    "Standard" "Sharper (full frame)" "Sharpest, 720p" "Sharpest, 1080p"
+    fits     CLUSTERMAP_PICTURE_FITS
+    writer   "/mnt/app/eso/lib/gal_dualscreen/full_frame.sh"
+    default  std
+    apply    connect
 
 switch GAL_ACK_EVERY_FRAME
     label    "Less lag (ack every frame)"
@@ -235,6 +249,55 @@ switch CLUSTERMAP_CALL_LOG
     default  0
     apply    reboot
 
+choice CLUSTERMAP_MEDIA_TEXT_FORMAT
+    label    "Tab text"
+    values   title artist_title
+    names    "Title" "Artist - Title"
+    default  title
+    apply    live
+
+switch CLUSTERMAP_MEDIA_TEXT_RADIO
+    label    "Radio tab: Station: Artist - Title"
+    on       1
+    off      0
+    default  0
+    apply    live
+
+choice CLUSTERMAP_MEDIA_TEXT_SCROLL
+    label    "Long texts"
+    values   0 once loop
+    names    "Don't scroll" "Scroll once" "Scroll again and again"
+    default  0
+    apply    live
+
+choice CLUSTERMAP_MEDIA_TEXT_STEP
+    label    "Scroll by"
+    values   char word
+    names    "A character" "A word"
+    default  char
+    apply    live
+
+slider CLUSTERMAP_MEDIA_TEXT_WIDTH
+    label    "Tab width (characters)"
+    limits   8 80 4
+    default  24
+    apply    live
+    level    advanced
+
+choice CLUSTERMAP_MEDIA_TEXT_ICON
+    label    "Media tab icon"
+    values   118 91 106 0
+    names    "Media" "Audio player" "Music file" "None"
+    default  118
+    apply    live
+
+switch CLUSTERMAP_MEDIA_TEXT_CASE
+    label    "Capitals to title case"
+    on       1
+    off      0
+    default  0
+    apply    live
+
 switch CLUSTERMAP_MEDIA_TEXT_CALL
     label    "Caller on the cockpit"
     on       1
@@ -262,7 +325,7 @@ slider GAL_HOOK_LOG_MAX_MB
     label    "Log size (MB)"
     limits   1 10 1
     default  1
-    apply    reboot
+    apply    connect
     level    advanced
 
 switch GAL_DUALSCREEN_DEBUG

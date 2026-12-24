@@ -139,6 +139,53 @@ OUT=$(M set test-app GAL_SECONDARY_UI_THEME 2 2>&1); RC=$?
 grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep -E '(^|[ ;&|({!])(mkdir|rmdir)[ ]' > /dev/null && bad "mset.sh must not make folders" || ok
 grep -v '^ *#' "$SRC/core/sh/mset.sh" | grep 'mv .*LOG' > /dev/null && bad "mset.sh must not rename in /tmp" || ok
 
+# a setting with the app's own writer, and actions (index lines W and A)
+setup
+cat > "$T/root/apps/w-app.idx" <<EOF
+app w-app
+store kv $T/store/w.conf
+C PIC connect std full 720p
+W PIC $T/writer.sh
+A hello $T/hello.sh
+A nothing $T/nothing.sh
+A absent $T/absent.sh
+A oncard card:NO_SUCH_APP_DIR/x.sh
+EOF
+echo "PIC=std" > "$T/store/w.conf"
+cat > "$T/writer.sh" <<EOF
+#!/bin/sh
+# refuses 720p, as cluster-map's full_frame.sh does on a window it doesn't fit
+[ "\$2" = 720p ] && { echo "The window does not fit 720p. Nothing changed."; exit 3; }
+sed "s/^\$1=.*/\$1=\$2/" "$T/store/w.conf" > "$T/store/w.new" && mv "$T/store/w.new" "$T/store/w.conf"
+echo "writer: \$1=\$2"
+EOF
+cat > "$T/hello.sh" <<'EOF'
+#!/bin/sh
+echo "hello done"
+EOF
+cat > "$T/nothing.sh" <<'EOF'
+#!/bin/sh
+echo "nothing to do"
+exit 3
+EOF
+OUT=$(M set w-app PIC full); RC=$?
+[ $RC -eq 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && echo "$OUT" | grep -q 'next phone connection' && ok || bad "writer sets: $RC $OUT"
+OUT=$(M set w-app PIC 720p); RC=$?
+[ $RC -ne 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && echo "$OUT" | grep -q 'refused' && ok || bad "writer refusal kept: $RC $OUT"
+OUT=$(M set w-app PIC 1080p); RC=$?
+[ $RC -ne 0 ] && grep -q '^PIC=full$' "$T/store/w.conf" && ok || bad "value outside the index refused before the writer"
+OUT=$(M run w-app hello); RC=$?
+[ $RC -eq 0 ] && echo "$OUT" | grep -q 'hello done' && ok || bad "run: $RC $OUT"
+OUT=$(M run w-app nothing); RC=$?
+[ $RC -eq 0 ] && ok || bad "run: exit 3 counts as done: $RC"
+OUT=$(M run w-app absent); RC=$?
+[ $RC -ne 0 ] && echo "$OUT" | grep -q 'missing' && ok || bad "run: missing script: $OUT"
+OUT=$(M run w-app nosuch); RC=$?
+[ $RC -ne 0 ] && echo "$OUT" | grep -q 'not an action' && ok || bad "run: only actions in the index: $OUT"
+OUT=$(M run w-app oncard); RC=$?
+[ $RC -ne 0 ] && echo "$OUT" | grep -q "needs the app's card" && ok || bad "run: card action without the card: $OUT"
+[ ! -f "$T/tmp/mset-w-app.lock" ] && ok || bad "lock gone after runs"
+
 rm -rf "$T" "$STUB"
 echo "mset: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

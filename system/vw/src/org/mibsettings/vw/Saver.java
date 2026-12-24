@@ -17,6 +17,8 @@ import java.io.InputStream;
  */
 final class Saver {
     static final long LIMIT_MS = 10000;
+    /** An action (an app's own script: restart, status, Save logs) may take longer than a save. */
+    static final long RUN_LIMIT_MS = 120000;
     // the same PATH as the card scripts: awk, sed and friends live under /mnt/app/armle on these units
     static final String[] ENV = new String[] {"PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:"
             + "/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin"};
@@ -62,7 +64,7 @@ final class Saver {
         final String[] argv = new String[] {shell, mset, "set", app, key, value};
         worker = new Thread(new Runnable() {
             public void run() {
-                String[] result = execute(argv);
+                String[] result = execute(argv, LIMIT_MS);
                 finish(key, value, result);
             }
         }, "mib-settings-save");
@@ -72,11 +74,34 @@ final class Saver {
         return true;
     }
 
+    /**
+     * Starts an app's action through mset.sh run (it runs only the path the app's index names for that id); false
+     * when a save or run is going or saving is not installed. Reported like a save, with value "run".
+     */
+    static boolean startRun(final String app, final String id) {
+        synchronized (LOCK) {
+            if (busy || !available()) {
+                return false;
+            }
+            busy = true;
+        }
+        final String[] argv = new String[] {shell, mset, "run", app, id};
+        worker = new Thread(new Runnable() {
+            public void run() {
+                String[] result = execute(argv, RUN_LIMIT_MS);
+                finish(id, "run", result);
+            }
+        }, "mib-settings-run");
+        worker.start();
+        UiLog.log(new StringBuffer("RUN_START ").append(app).append(' ').append(id).toString());
+        return true;
+    }
+
     /** Host tests: wait for the running save. */
     static void awaitForTest() throws InterruptedException {
         Thread t = worker;
         if (t != null) {
-            t.join(LIMIT_MS + 5000);
+            t.join(RUN_LIMIT_MS + 5000);
         }
     }
 
@@ -93,7 +118,7 @@ final class Saver {
     }
 
     /** {exit code, last line of output}. */
-    static String[] execute(String[] argv) {
+    static String[] execute(String[] argv, final long limit) {
         Process process = null;
         final Process[] watched = new Process[1];
         final boolean[] ended = new boolean[1];
@@ -105,7 +130,7 @@ final class Saver {
             Thread watchdog = new Thread(new Runnable() {
                 public void run() {
                     try {
-                        Thread.sleep(LIMIT_MS);
+                        Thread.sleep(limit);
                     } catch (InterruptedException stop) {
                         return;
                     }
@@ -193,7 +218,8 @@ final class Saver {
         String last = previous;
         int c;
         int total = 0;
-        while ((c = in.read()) >= 0 && total++ < 16384) {
+        // read to the end (a child must never block on a full pipe), keep the last line
+        while ((c = in.read()) >= 0 && total++ < 1048576) {
             if (c == '\n') {
                 if (line.length() > 0) {
                     last = line.toString().trim();

@@ -1,8 +1,8 @@
 # Example: chrzanowy/mhi2-aid-carplay (MHI2 MU1161/MU1367, Google Maps on the cockpit).
 # Written from the repo at 7fbf8f3 (2026-11-29), not by its author; not shipped.
 # Its page also blocks choices while Android Auto is off or a trial start is pending.
-# The writer script is where that logic would live; until it exists, mset.sh refuses
-# to change these keys (index line X) and the page shows them read-only.
+# The writer script is where that logic would live: mset.sh checks the value, then runs
+# the writer to do the write (index lines C + W). Keys with their own store stay X.
 
 app chrzanowy-aid-carplay
     title    "CarPlay / AA on the cockpit"

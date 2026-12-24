@@ -180,6 +180,15 @@ setup; echo 'Current train = "MHI2_ER_VWG11_K3342"' > "$T/version.txt"
 swdl
 grep -q 'FAILED' "$R" && ! grep -q '^MSET_INSTALL_OK' "$R" && same_file "$L" "$T/orig.sh" && [ ! -f "$E" ] && ok || bad "swdl: other train refused, nothing written"
 
+# Skoda trains get the picture tile (#349), the others keep the rocket
+setup; cp "$SRC/system/vw/sd/icons/tile_skoda.png" "$T/card/MibSettings/icons/"
+run install.sh
+same_file "$SRC/system/vw/sd/icons/tile.png" "$MS/tile.png" && ok || bad "VW keeps the rocket tile"
+setup; cp "$SRC/system/vw/sd/icons/tile_skoda.png" "$T/card/MibSettings/icons/"
+echo "Current train = 'MHI2_ER_SKG13_P4526'" > "$T/version.txt"
+run install.sh
+same_file "$SRC/system/vw/sd/icons/tile_skoda.png" "$MS/tile.png" && ok || { bad "Skoda gets the picture tile"; cat "$T/out"; }
+
 rm -rf "$T"
 echo "vw sd: $PASS passed, $FAILS failed"
 [ $FAILS -eq 0 ]

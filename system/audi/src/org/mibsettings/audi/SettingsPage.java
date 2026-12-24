@@ -412,7 +412,13 @@ final class SettingsPage {
                     }
                 }
                 String line;
-                if (!ok) {
+                boolean action = at >= 0 && ((MsdSetting) now[at]).isAction();
+                if (action) {
+                    // an app's script ran: its last line says what happened
+                    line = ok ? (message.length() == 0 ? "Done." : message)
+                            : new StringBuffer("Not done: ").append(message.length() == 0 ? "the script failed" : message)
+                                    .toString();
+                } else if (!ok) {
                     line = new StringBuffer("Not saved: ").append(message.length() == 0 ? "setter failed" : message)
                             .toString();
                 } else if (at < 0) {

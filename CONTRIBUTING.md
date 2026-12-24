@@ -89,6 +89,11 @@ patched or not), and no build output (`.class`, `.jar`, `build/`).
   running software reads it again, it can be changed on the page (`connect`, `reboot` or
   `live`).
 - A change to the `.msd` format goes in [spec/MSD.md](spec/MSD.md) in the same pull request.
+- The page never runs a script itself: a setting with a `writer` and every `action` go
+  through `mset.sh` (`set`, `run`), which runs only the path the app's index names. A
+  writer writes the KEY line, so `mset.sh` can read the value back.
+- Choose `apply` by when the app reads the value again, checked in a car log: a
+  setting read at the next phone connection is `connect`, not `reboot`.
 
 ### 11. Stacked pull requests
 

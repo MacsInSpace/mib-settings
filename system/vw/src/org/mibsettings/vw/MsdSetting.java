@@ -13,6 +13,7 @@ final class MsdSetting extends Setting {
     static final String NO_SETTER = "Saving is not installed: install mib-settings again.";
     static final String BUSY = "Still saving the last change.";
     static final String SAVING = "Saving...";
+    static final String RUNNING = "Running...";
     private final Msd.App app;
     private final Msd.Item item;
     private final String[] values;
@@ -28,10 +29,52 @@ final class MsdSetting extends Setting {
             String v = stored();
             values = new String[] {v == null ? "" : v};
             names = new String[] {v == null ? "not set" : v};
+        } else if (item.fits != null) {
+            String[][] offered = fitting(item, (String) app.values.get(item.fits), stored());
+            values = offered[0];
+            names = offered[1];
         } else {
             values = item.values;
             names = item.names;
         }
+    }
+
+    /**
+     * fits: the values listed in the fits key's stored value (space-separated), in the item's order, plus the stored
+     * value so the row still shows it. Every value when the key is missing (an older install).
+     */
+    static String[][] fitting(Msd.Item item, String list, String stored) {
+        if (list == null || list.trim().length() == 0) {
+            return new String[][] {item.values, item.names};
+        }
+        String padded = new StringBuffer(" ").append(list.trim()).append(' ').toString();
+        int n = 0;
+        boolean[] keep = new boolean[item.values.length];
+        for (int i = 0; i < item.values.length; i++) {
+            String v = item.values[i];
+            keep[i] = padded.indexOf(new StringBuffer(" ").append(v).append(' ').toString()) >= 0 || v.equals(stored);
+            if (keep[i]) {
+                n++;
+            }
+        }
+        if (n == 0) {
+            return new String[][] {item.values, item.names};
+        }
+        String[] v = new String[n];
+        String[] w = new String[n];
+        int j = 0;
+        for (int i = 0; i < item.values.length; i++) {
+            if (keep[i]) {
+                v[j] = item.values[i];
+                w[j] = item.names[i];
+                j++;
+            }
+        }
+        return new String[][] {v, w};
+    }
+
+    boolean isAction() {
+        return item.type.equals("action");
     }
 
     String label() {
@@ -47,6 +90,9 @@ final class MsdSetting extends Setting {
     }
 
     int current() {
+        if (isAction()) {
+            return 0;
+        }
         if (!app.installed) {
             return -1;
         }
@@ -72,6 +118,9 @@ final class MsdSetting extends Setting {
 
     /** Why this setting can't be changed from the page at all; null when it can. */
     String readOnlyReason() {
+        if (isAction()) {
+            return Saver.available() ? null : NO_SETTER;
+        }
         if (item.type.equals("info")) {
             return SHOWN_ONLY;
         }
@@ -100,6 +149,12 @@ final class MsdSetting extends Setting {
         String reason = blocked(i);
         if (reason != null) {
             throw new IllegalStateException(reason);
+        }
+        if (isAction()) {
+            if (!Saver.startRun(app.id, item.key)) {
+                throw new IllegalStateException(BUSY);
+            }
+            return RUNNING;
         }
         if (i == current()) {
             return "";
@@ -139,6 +194,9 @@ final class MsdSetting extends Setting {
     }
 
     private String stored() {
+        if (isAction()) {
+            return "run";
+        }
         return (String) app.values.get(item.key);
     }
 

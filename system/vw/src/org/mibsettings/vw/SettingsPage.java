@@ -636,7 +636,15 @@ final class SettingsPage {
                     }
                 }
                 String now = row == null ? null : row.storedValue();
-                if (ok && row != null && value.equals(now)) {
+                if (row != null && row.isAction()) {
+                    // an app's script ran: its last line says what happened
+                    if (ok) {
+                        setNote(message.length() == 0 ? "Done." : message);
+                    } else {
+                        setNote(new StringBuffer("Not done: ").append(message.length() == 0 ? "the script failed"
+                                : message).toString());
+                    }
+                } else if (ok && row != null && value.equals(now)) {
                     setNote(row.savedText());
                 } else if (ok && row == null) {
                     setNote("Saved.");
