@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""From mib-cluster-map (GPL-3.0); E7 here also follows variables.
+"""Shapes that behave differently in the head unit's shell (PD KSH v5.2.14).
 
-Shapes that behave differently in the head unit's shell (PD KSH v5.2.14).
-
-Every rule here was measured in that shell (mib-cluster-map's tests/unit_sim and docs/Unit-shell.md)
+One file, the same in every project that has it (GPL-3.0): change it in all of them.
+Every rule here was measured in that shell (tests/unit_sim, docs/Unit-shell.md)
 against dash and ksh93, where the same script passes. They cannot be seen on a
 Mac or in CI, so they are refused when the package is built.
 
@@ -20,6 +19,8 @@ E5  echo with a backslash sequence: the unit's echo expands \\n \\t \\c \\\\,
     ksh93's does not.
 E6  ". file || ...": a missing file ends the script anyway.
 E7  mkdir under /tmp: on the unit /tmp is /dev/shmem, files only.
+E8  a function named like one of the unit shell's own aliases (stop, type, r,
+    ...): "stop() {" is a syntax error there, and the whole script fails.
 """
 import pathlib
 import re
@@ -269,7 +270,9 @@ def lint(path):
                          (r"&>", "&> redirect"), (r"\$\(\s*case\b[^()]*\bin\s+[^(\s][^()]*\)", "$(case x in a) ...) needs (a)")):
             if re.search(pat, raw) and not re.search(r"\b(sed|grep|awk|expr)\b.*" + pat, raw):
                 problems.append((n, "E4", "the unit's shell has no %s" % why, raw.strip()))
-        if re.search(r"\b(mkdir|rmdir)\b[^;|&]*(/tmp/|/dev/shmem/)", raw) or uses_tmp_var(raw, tmp_vars):
+        if re.match(r"\s*(?:function\s+)?(autoload|functions|hash|history|integer|local|login|newgrp|nohup|r|stop|suspend|type)\s*\(\s*\)", raw):
+            problems.append((n, "E8", "the unit's shell has an alias of this name: the function is a syntax error there", raw.strip()))
+        if re.search(r"\b(mkdir|rmdir)\b[^;|&]*(/tmp/|/dev/shmem/)", raw) or uses_tmp_var(without_guarded(raw, raw_lines), tmp_vars):
             problems.append((n, "E7", "/tmp on the unit is shared memory and holds no folders: mkdir there fails", raw.strip()))
         if re.search(r"(?:^|[;&(]|\bthen\b|\bdo\b|\belse\b)\s*\.\s+\S+[^|]*\|\|", raw):
             problems.append((n, "E6", "'. file || ...' does not catch a missing file: the script ends; test [ -r file ] first", raw.strip()))
@@ -298,6 +301,17 @@ def vars_in_tmp(lines):
 def starts_with_var(val, names):
     m = re.match(r"\"?\$\{?(\w+)", val)
     return bool(m and m.group(1) in names)
+
+
+def without_guarded(raw, lines):
+    """The line without '[ -d "$V" ] || mkdir -p "$V"' where V, when it is in /tmp, is only ever /tmp
+    itself: that folder exists, so mkdir doesn't run there (mib-cluster-map's enable_hook.sh)."""
+    def drop(m):
+        vals = [v.strip('"') for l in lines if not l.lstrip().startswith("#")
+                for v in re.findall(r"(?:^|[;&({]|\s)%s=(\"[^\"]*\"|\S+)" % m.group(1), l)]
+        tmp = [v for v in vals if re.search(r"/tmp|/dev/shmem", v)]
+        return "" if tmp and all(v in ("/tmp", "/dev/shmem") for v in tmp) else m.group(0)
+    return re.sub(r'\[ -d "\$(\w+)" \] \|\| mkdir -p "\$\1"', drop, raw)
 
 
 def uses_tmp_var(raw, names):

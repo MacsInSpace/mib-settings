@@ -8,6 +8,8 @@ for d in system/*/sd; do UNIT="$UNIT $d"; done
 
 # rule 3: the unit's shell, its commands, no folders in /tmp
 python3 tools/unit_shell_lint.py $UNIT || bad "unit shell (rule 3)"
+python3 tools/unit_tool_options.py $UNIT || bad "options of the unit's tools (rule 3)"
+sh tests/unit_shell_lint_test.sh > /dev/null || bad "the shell linter's own test (rule 3)"
 for d in $UNIT; do python3 tools/check_scripts.py "$d" || bad "commands in $d (rule 3)"; done
 # the saver's first lock was a folder in /tmp behind a variable: the linter must see that
 T=$(mktemp -d)
