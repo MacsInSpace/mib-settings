@@ -45,6 +45,8 @@ The shell is **pdksh 5.2.14** and the toolbox is small.
   `echo` expands backslashes.
 - **`/tmp` is RAM (`/dev/shmem`): files only, no `mkdir`, no rename.** A lock is a file
   made with `set -C`.
+- `tests/test_rules.sh` runs three linters over every script. `tools/unit_shell_lint.py` and
+  `tools/check_scripts.py` are the same file in mib-cluster-map: change both.
 - `df` output differs between units: pick the line by mount point.
 - `/mnt/system` is tiny. Files go on `/mnt/app`.
 
