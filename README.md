@@ -11,9 +11,9 @@ one place in the car's own menus to see and change them, by touch or with the MM
 (`K3346`) and Audi A6/A7 C7.5 (`K3663`), all in December 2026. On every other train below it has only been
 checked on a computer against that car's firmware.
 
-**Do you just want the page?** It comes with [mib2h-cluster-map](https://github.com/MacsInSpace/mib2h-cluster-map) since
+**Do you just want the page?** It comes with [mib2h-cluster-map](https://github.com/mib2h/mib2h-cluster-map) since
 v1.2.23, off until you switch it on:
-[how to switch it on](https://github.com/MacsInSpace/mib2h-cluster-map/blob/main/docs/SettingsPage.md). The A6/A7 C7.5 build is newer
+[how to switch it on](https://github.com/mib2h/mib2h-cluster-map/blob/main/docs/SettingsPage.md). The A6/A7 C7.5 build is newer
 than v1.2.24, so it isn't on that card yet. This repo has no downloads of its own.
 
 | Car | Where the page is |

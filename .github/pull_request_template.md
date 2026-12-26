@@ -4,7 +4,7 @@
 
 **Tested on:** make, firmware train (`MHI2_...`), what you did on the car, and the log lines that show it.
 
-**Checklist** ([rules](https://github.com/MacsInSpace/mib2h-settings/blob/main/CONTRIBUTING.md#rules-for-every-pull-request)):
+**Checklist** ([rules](https://github.com/mib2h/mib2h-settings/blob/main/CONTRIBUTING.md#rules-for-every-pull-request)):
 - [ ] Nothing is written to the unit before the checks and the backup (rule 1)
 - [ ] The uninstall removes everything this adds (rule 2)
 - [ ] Only commands every unit has; no `mkdir` or rename in `/tmp` (rule 3)

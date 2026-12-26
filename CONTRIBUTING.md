@@ -10,7 +10,7 @@ To add your app's settings you don't need to change this repository at all: see
 <a id="rules-for-every-pull-request"></a>
 ## Rules for every pull request
 
-These are [mib-cluster-map's rules](https://github.com/MacsInSpace/mib2h-cluster-map/blob/main/CONTRIBUTING.md#rules-for-every-pull-request),
+These are [mib-cluster-map's rules](https://github.com/mib2h/mib2h-cluster-map/blob/main/CONTRIBUTING.md#rules-for-every-pull-request),
 with the same numbers, worded for this project. Each comes from something that went
 wrong on a real car. The background is in [docs/RULES_AND_TRAPS.md](docs/RULES_AND_TRAPS.md).
 Run the checks before you push:
