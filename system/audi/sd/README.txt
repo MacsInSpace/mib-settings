@@ -1,7 +1,6 @@
-mib-settings, Audi test build. NOT YET TRIED IN A CAR.
-Made for these two firmwares only (install.sh refuses every other):
-  MHI2_ER_AU37x_P5089   Audi A3
-  MHI2_ER_AUG22_K3346   Audi A4 / A5 / Q7 generation
+mib2h-settings, Audi test build. MIB2 High only (firmware name MHI2_...).
+Your firmware name must be in the file TRAINS (install.sh refuses every other). Tried in two
+cars so far: Audi A3 (MHI2_ER_AU37x_P5089) and A4 B9 (MHI2_ER_AUG22_K3346).
 
 What it does
   MENU > Settings > MMI settings gets one more row at the bottom, "Add-on settings". It opens

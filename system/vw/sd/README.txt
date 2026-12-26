@@ -1,7 +1,6 @@
-mib-settings, VW test build
-Made for: MHI2_ER_VWG13_P4521 (MU1367), car-tested on a Golf, and MHI2_ER_SKG13_P4526
-(not car-tested yet). 1280x640 screen only (Skoda: the 9.2" Columbus). install.sh refuses
-trains that are not in TRAINS.
+mib2h-settings, VW / Skoda / SEAT test build. MIB2 High only (firmware name MHI2_...).
+Your firmware name must be in the file TRAINS (install.sh refuses every other). Tried in one
+car so far: VW Golf (MHI2_ER_VWG13_P4521).
 
 What it does
   The menu grid gets one more tile, "Add-on settings" (a rocket). It opens a page that lists
