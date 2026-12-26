@@ -75,6 +75,12 @@ public final class TestUi {
         Saver.shell = sh.toString();
     }
 
+    static String labels(Pages p) {
+        StringBuilder out = new StringBuilder();
+        for (Setting r : p.rows()) out.append(out.length() == 0 ? "" : "|").append(r.label());
+        return out.toString();
+    }
+
     /** The owner's car: the A6/A7-only groups are hidden. */
     static void golf() throws Exception {
         Path v = tmp.resolve("version.txt");
@@ -222,6 +228,25 @@ public final class TestUi {
         Msd.resetTrainForTest();
         Msd.App a6 = Msd.loadAll(apps.toFile())[0];
         check(a6.items.size() == 67 && a6.groups.size() == 7, "A6/A7: every group: " + a6.items.size());
+        // its own groups sit behind one row, on the car they are for
+        Pages tree = new Pages(apps.toFile());
+        tree.reload();
+        tree.follow(tree.rows()[0]);
+        check(labels(tree).equals("Android Auto|CarPlay|Android Auto: size and position|CarPlay: size and position|"
+                + "Model specific|Help"), "A6/A7: first level: " + labels(tree));
+        check(tree.rows()[4].valueText().equals("26 settings"), "all below it counted: " + tree.rows()[4].valueText());
+        tree.follow(tree.rows()[4]);
+        check(labels(tree).equals("Audi A6 / A7 C7.5") && tree.title().equals("Model specific"), labels(tree));
+        tree.follow(tree.rows()[0]);
+        check(labels(tree).equals("Keys|Media and calls") && tree.title().equals("Audi A6 / A7 C7.5"), labels(tree));
+        tree.follow(tree.rows()[1]);
+        check(tree.rows().length == 13 && tree.title().equals("Media and calls"), "its settings: " + tree.rows().length);
+        tree.refresh();
+        check(tree.rows().length == 13, "a save keeps the place");
+        check(tree.back() && labels(tree).equals("Keys|Media and calls"), "Back: the car");
+        check(tree.back() && labels(tree).equals("Audi A6 / A7 C7.5"), "Back: Model specific");
+        check(tree.back() && tree.rows().length == 6, "Back: the groups");
+        check(tree.back() && !tree.back(), "Back: the apps, then out");
         check(Msd.matches("*_AU57x_*", "MHI2_ER_AU57x_P0901_1") && !Msd.matches("*_AU57x_*", "MHI2_ER_VWG13_P4521_2")
                 && Msd.matches("MHI2_*", "MHI2_") && !Msd.matches("MHI2", "MHI2_X"), "train patterns");
         Msd.trainFile = tmp.resolve("no-such-file").toString();

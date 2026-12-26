@@ -287,7 +287,10 @@ action cpreset
     label    "Back to this car's tested values"
     run      "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/reset_carplay_size.sh"
 
-group "A6/A7 keys"
+# One car's own settings: Model specific > the car > its groups. "only" hides them, and the
+# submenus with them, on every other car.
+group "Keys"
+    under    "Model specific" "Audi A6 / A7 C7.5"
     only     *_AU57x_*
 
 choice CLUSTERMAP_WHEEL_KEYS
@@ -381,7 +384,8 @@ switch CLUSTERMAP_HEATER_KEY_POPUP
     default  1
     apply    live
 
-group "A6/A7 media and calls"
+group "Media and calls"
+    under    "Model specific" "Audi A6 / A7 C7.5"
     only     *_AU57x_*
 
 switch CLUSTERMAP_MEDIA_TEXT_TAB

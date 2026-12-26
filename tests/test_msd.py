@@ -21,6 +21,9 @@ BAD = {
     "two apps": HEAD + 'app y\n',
     "needs without facts": HEAD + 'switch A\n    label "A"\n    on 1\n    off 0\n    needs hw\n',
     "needs with capitals": 'app x\n    title "X"\n    store kv "/mnt/app/x.conf"\n    facts X_HAS\nswitch A\n    label "A"\n    on 1\n    off 0\n    needs Hw\n',
+    "under without a name": HEAD + 'group "G"\n    under\nswitch A\n    label "A"\n    on 1\n    off 0\n',
+    "under too deep": HEAD + 'group "G"\n    under a b c d\nswitch A\n    label "A"\n    on 1\n    off 0\n',
+    "a group that is also a submenu": HEAD + 'group "G"\nswitch A\n    label "A"\n    on 1\n    off 0\ngroup "H"\n    under G\nswitch B\n    label "A"\n    on 1\n    off 0\n',
     "facts on a dir store": 'app x\n    title "X"\n    store dir "/mnt/app/x"\n    facts X_HAS\n',
 }
 

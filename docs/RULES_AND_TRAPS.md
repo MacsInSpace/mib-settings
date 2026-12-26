@@ -88,6 +88,7 @@ happens, the rule. Many of them cost a trip to the car, so please add yours.
 - **Layouts differ.** VW lsd.sh: `-Xbootclasspath/a:/ifs/lsd.jxe` plus `/p:` lines
   before the `$J9` line. Audi AU57x (A6/A7 C7.5): `-Xbootclasspath:$BOOTCLASSPATH` built
   line by line. AU37x / K3346: every jar in `lsd/jars/` is loaded. Detect, don't assume.
+  On AU57x `LSD_DIR` is `/ifs`: write the jar's full path, `/eso/hmi/lsd/jars/<Name>.jar`.
 - **`LD_PRELOAD` is set for the HMI.** VW lsd.sh exports
   `LD_PRELOAD=/lib/libecpp-ne.so.4:/mnt/app/root/lib-target/libcgdrv.so` (the graphics
   driver). Anything the HMI starts inherits it.

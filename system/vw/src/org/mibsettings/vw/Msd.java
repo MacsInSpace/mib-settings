@@ -14,6 +14,8 @@ import java.util.Vector;
  */
 final class Msd {
     static final int MAX_FILE = 65536;
+    /** Between the submenus a group is "under" and its own name: "Model specific", "A6", "Keys" is one group string. */
+    static final char SUB = '\n';
 
     /** One registered app. */
     static final class App {
@@ -22,7 +24,7 @@ final class Msd {
         String storeType = "";
         String store = "";
         final Vector items = new Vector();   // Item, the ones for this car only
-        final Vector groups = new Vector();  // String, in file order, only groups with items for this car
+        final Vector groups = new Vector();  // String (submenus and name, see SUB), in file order, only for this car
         final java.util.Hashtable values = new java.util.Hashtable();
         boolean installed;
         /** the stored key listing what this unit has (the app's installer writes it); items "needs" words in it */
@@ -289,6 +291,12 @@ final class Msd {
                         groupOnly = rest(t);
                     } else if (t[0].equals("needs")) {
                         groupNeeds = rest(t);
+                    } else if (t[0].equals("under")) {
+                        StringBuffer path = new StringBuffer();
+                        for (int i = 1; i < t.length; i++) {
+                            path.append(t[i]).append(SUB);
+                        }
+                        group = path.append(group.substring(group.lastIndexOf(SUB) + 1)).toString();
                     }
                     continue;
                 }
