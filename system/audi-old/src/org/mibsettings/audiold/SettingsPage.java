@@ -312,7 +312,9 @@ final class SettingsPage {
         shown = pages.rows();
         String[] text = new String[shown.length];
         for (int i = 0; i < text.length; i++) {
-            text[i] = new StringBuffer(shown[i].label()).append(": ").append(shown[i].valueText()).toString();
+            // the list is narrow: a number of settings would push the name out
+            text[i] = shown[i] instanceof Pages.Link && ((Pages.Link) shown[i]).countOnly() ? shown[i].label()
+                    : new StringBuffer(shown[i].label()).append(": ").append(shown[i].valueText()).toString();
         }
         if (text.length == 0) {
             text = new String[] {hint == null || hint.length() == 0 ? "Nothing to show." : hint};

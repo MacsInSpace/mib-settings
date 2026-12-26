@@ -21,6 +21,8 @@ KEY = re.compile(r"^[A-Za-z0-9_.-]+$")
 CARD_FIXED = re.compile(r"^/fs/(sd|usb)[a-z0-9]*/")
 # "only": train patterns, * matches any run of characters (MHI2_ER_VWG13_P4521_2, *_AU57x_*)
 TRAIN_PATTERN = re.compile(r"^[A-Za-z0-9_*]+$")
+# "under": the submenus a group sits in, outermost first
+MAX_UNDER = 3
 # "needs": words the app's facts value must hold (what its installer found on the unit)
 NEED_WORD = re.compile(r"^[a-z0-9_]+$")
 
@@ -99,6 +101,7 @@ def validate(path, elems):
     if facts is not None and (not KEY.match(facts) or st[0] != "kv"):
         raise MsdError(f"{path}: facts names one key of the app's kv store")
     seen = set()
+    places = {}  # full place of a group or submenu -> which of the two it is
     level = "normal"
     only = None
     needs = None
@@ -111,6 +114,7 @@ def validate(path, elems):
             e["level"] = level
             only = _only(e)
             needs = _needs(e, facts)
+            _place(e, places)
             continue
         e["only"] = _only(e) or only
         e["needs"] = _needs(e, facts) or needs
@@ -206,6 +210,20 @@ def _needs(e, facts):
     if not words or not all(NEED_WORD.match(w) for w in words):
         raise MsdError(f"line {e['line']}: needs takes words (a-z, 0-9, _)")
     return words
+
+
+def _place(e, places):
+    under = e["props"].get("under", [])
+    if "under" in e["props"] and not 1 <= len(under) <= MAX_UNDER:
+        raise MsdError(f"line {e['line']}: under takes 1 to {MAX_UNDER} submenu names")
+    if not all(x.strip() for x in under) or (under and not e["name"].strip()):
+        raise MsdError(f"line {e['line']}: empty name in a submenu")
+    full = tuple(under) + (e["name"],)
+    if places.setdefault(full, "group") != "group":
+        raise MsdError(f"line {e['line']}: {' > '.join(full)} is a group and a submenu")
+    for i in range(1, len(full)):
+        if places.setdefault(full[:i], "submenu") != "submenu":
+            raise MsdError(f"line {e['line']}: {' > '.join(full[:i])} is a group and a submenu")
 
 
 def _only(e):

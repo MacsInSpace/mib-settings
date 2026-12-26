@@ -6,7 +6,7 @@ import java.util.Vector;
 
 /**
  * What the page shows, one level at a time, each in one scrolling list of up to ROWS rows:
- * the registered apps; an app's groups (skipped when it has one); a group's settings, with an "Advanced" row last
+ * the registered apps; an app's groups (skipped when it has one), those "under" a submenu behind its row; a group's settings, with an "Advanced" row last
  * when some are marked advanced; the advanced ones. Settings for other cars ("only") were dropped by Msd.
  * Only when a level has more than ROWS rows, the last row is "More" and moves to the next part.
  */
@@ -19,6 +19,8 @@ final class Pages {
     private Msd.App[] apps = new Msd.App[0];
     private int app = -1;
     private int group = -1;
+    /** The submenus we are in, each followed by Msd.SUB; empty at the app's first level. */
+    private String path = "";
     private boolean advanced;
     private int part;
     private Setting[] rows = new Setting[0];
@@ -32,6 +34,7 @@ final class Pages {
         apps = Msd.loadAll(appsDir);
         app = -1;
         group = -1;
+        path = "";
         advanced = false;
         part = 0;
         build();
@@ -57,8 +60,11 @@ final class Pages {
             return ADVANCED;
         }
         if (group >= 0 && apps[app].groups.size() > 1) {
-            String name = (String) apps[app].groups.elementAt(group);
+            String name = last((String) apps[app].groups.elementAt(group));
             return name.length() == 0 ? apps[app].title : name;
+        }
+        if (path.length() > 0) {
+            return last(path.substring(0, path.length() - 1));
         }
         return apps[app].title;
     }
@@ -82,6 +88,8 @@ final class Pages {
             advanced = false;
         } else if (group >= 0 && apps[app].groups.size() > 1) {
             group = -1;
+        } else if (path.length() > 0) {
+            path = path.substring(0, path.lastIndexOf(Msd.SUB, path.length() - 2) + 1);
         } else {
             app = -1;
             group = -1;
@@ -101,11 +109,15 @@ final class Pages {
         } else if (link.kind == Link.APP) {
             app = link.target;
             group = apps[app].groups.size() > 1 ? -1 : 0;
+            path = "";
             advanced = false;
             part = 0;
         } else if (link.kind == Link.GROUP) {
             group = link.target;
             advanced = false;
+            part = 0;
+        } else if (link.kind == Link.MENU) {
+            path = new StringBuffer(path).append(link.text).append(Msd.SUB).toString();
             part = 0;
         } else if (link.kind == Link.ADVANCED) {
             advanced = true;
@@ -129,8 +141,22 @@ final class Pages {
             return out;
         }
         if (group < 0) {
+            Vector menus = new Vector();
             for (int g = 0; g < a.groups.size(); g++) {
                 String name = (String) a.groups.elementAt(g);
+                if (!name.startsWith(path)) {
+                    continue;
+                }
+                int sub = name.indexOf(Msd.SUB, path.length());
+                if (sub >= 0) {                      // one row for all groups below it, at the first one's place
+                    String below = name.substring(0, sub + 1);
+                    if (!menus.contains(below)) {
+                        menus.addElement(below);
+                        out.addElement(new Link(name.substring(path.length(), sub), count(under(a, below)), Link.MENU, -1));
+                    }
+                    continue;
+                }
+                name = last(name);
                 out.addElement(new Link(name.length() == 0 ? a.title : name, count(items(a, g, -1).size()),
                         Link.GROUP, g));
             }
@@ -147,6 +173,22 @@ final class Pages {
             }
         }
         return out;
+    }
+
+    /** A group's own name, without the submenus it is in. */
+    private static String last(String name) {
+        return name.substring(name.lastIndexOf(Msd.SUB) + 1);
+    }
+
+    /** How many settings are in the groups below this submenu. */
+    private static int under(Msd.App a, String below) {
+        int n = 0;
+        for (int i = 0; i < a.items.size(); i++) {
+            if (((Msd.Item) a.items.elementAt(i)).group.startsWith(below)) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Items of group g; which -1 = all, 0 = normal only, 1 = advanced only. */
@@ -190,12 +232,13 @@ final class Pages {
         }
     }
 
-    /** A row that opens another level: an app, a group, the advanced settings, or the next part. */
+    /** A row that opens another level: an app, a submenu, a group, the advanced settings, or the next part. */
     static final class Link extends Setting {
         static final int APP = 0;
         static final int GROUP = 1;
         static final int ADVANCED = 2;
         static final int MORE = 3;
+        static final int MENU = 4;
         final String text;
         final String value;
         final int kind;
@@ -210,6 +253,11 @@ final class Pages {
 
         boolean isLink() {
             return true;
+        }
+
+        /** Its value only says how many settings are behind it. */
+        boolean countOnly() {
+            return kind != MORE && value.length() > 0 && Character.isDigit(value.charAt(0));
         }
 
         String label() {

@@ -176,6 +176,21 @@ public final class TestAudiOld {
         return (String) t.get(label);
     }
 
+    /** Rows to press have the arrow, lines of explanation don't; in the row and in its cell on screen. */
+    static void arrows(SettingsPage p) throws Exception {
+        Field c = AbstractLineWidget.class.getDeclaredField("cells");
+        c.setAccessible(true);
+        for (Object o : listed(p)) {
+            if (!(o instanceof Row)) continue;
+            Row row = (Row) o;
+            Object[] cells = (Object[]) c.get(row);
+            check((row.getBitmapIndices() != null) == (row.item >= 0), "arrow of: " + row.getText());
+            if (cells != null && cells.length > 1 && cells[1] != null) {
+                check((((AbstractWidget) cells[1]).getBitmapIndices() != null) == (row.item >= 0), "arrow on screen: " + row.getText());
+            }
+        }
+    }
+
     /** Label and arrow; 3 is the row with a range (brightness), 5 the one with a preview (language). */
     static LineDescription[] line(int kind) {
         LineDescription d = new LineDescription();
@@ -314,7 +329,7 @@ public final class TestAudiOld {
         int painted = repaints;
         check(key(p, 17).isConsumed() && p.isOpen(), "press opens");
         check(repaints > painted, "and draws");
-        check(texts(p).equals(Arrays.asList("Demo: 10 settings")) && cursor(p).startsWith("Demo"), "app list: " + texts(p));
+        check(texts(p).equals(Arrays.asList("Demo")) && cursor(p).startsWith("Demo"), "app list: " + texts(p));
         // the car switches a row on while the page is up
         AbstractLineWidget hidden = null;
         for (int i = 0; i < before.length; i++) if (!before[i]) hidden = (AbstractLineWidget) p.factoryRows().elementAt(i);
@@ -342,6 +357,7 @@ public final class TestAudiOld {
                 check(cursor(p).equals("Item " + i), "cursor on item " + i + ": " + cursor(p));
                 check(hint(p).equals(h == null ? "" : h), "hint at " + i + ": " + hint(p));
                 check(drawn(MibSettingsMenu.focused(p.menu())).equals("Item " + i), "label at " + i);
+                arrows(p);
             }
             // all items can be reached down and up again, no blank or hint takes the cursor
             show.invoke(p, many, 0, h);
@@ -398,7 +414,7 @@ public final class TestAudiOld {
         check(p.isOpen() && listed(p).size() >= 10 && cursor(p) != null, "the page is still there");
 
         key(p, 15);
-        check(p.isOpen() && cursor(p).equals("Demo: 10 settings"), "Back to the app list");
+        check(p.isOpen() && cursor(p).equals("Demo"), "Back to the app list");
         check(key(p, 15).isConsumed() && !p.isOpen(), "Back closes");
         check(cursor(p).equals("Add-on settings"), "the cursor is on the entry: " + cursor(p));
         boolean[] after = factoryState(p);
@@ -408,6 +424,36 @@ public final class TestAudiOld {
         check(listed(p).size() == count(after) + 1, "our rows are gone");
         check(up(p, 15).isConsumed(), "release after closing is used up");
         check(!key(p, 15).isConsumed(), "and the next Back is the car's");
+
+        // the cluster map's real definition: one car's groups behind Model specific > the car, with the keys
+        Path real = apps.resolve("mib-cluster-map.msd");
+        Files.copy(repo.resolve("apps/mib-cluster-map.msd"), real);
+        to(p, "Add-on settings");
+        key(p, 17);
+        to(p, "Cluster map");
+        key(p, 17);
+        check(texts(p).stream().filter(t -> t.length() > 0 && !t.startsWith("Not installed")).collect(java.util.stream.Collectors.toList())
+                .equals(Arrays.asList("Android Auto", "CarPlay", "Android Auto: size and position",
+                "CarPlay: size and position", "Model specific", "Help")), "names only: " + texts(p));
+        to(p, "Model specific");
+        key(p, 17);
+        check(cursor(p).equals("Audi A6 / A7 C7.5"), "the car: " + texts(p));
+        key(p, 17);
+        to(p, "Media and calls");
+        key(p, 17);
+        check(cursor(p).startsWith("Track title in the tab"), "its settings: " + cursor(p));
+        key(p, 15);
+        check(cursor(p).equals("Media and calls"), "Back: where we were: " + cursor(p));
+        key(p, 15);
+        check(cursor(p).equals("Audi A6 / A7 C7.5"), "Back: the car: " + cursor(p));
+        key(p, 15);
+        check(cursor(p).equals("Model specific"), "Back: the groups: " + cursor(p));
+        arrows(p);
+        key(p, 15);
+        key(p, 15);
+        up(p, 15);
+        check(!p.isOpen(), "and out");
+        Files.delete(real);
 
         // an error inside our part: factory list back, keys go to the car again
         key(p, 17);

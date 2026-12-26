@@ -3,7 +3,8 @@
 The A3 (AU37x, read in P5089) is not one of these: its menu software uses the newer widgets,
 see AUDI_EVO.md.
 
-Status, 2026-12-25: **step 1 is built and host-tested, not yet tried in a car.** `system/audi-old/` adds an
+Status, 2026-12-26: **works in one car, a K3663_1 with mib-cluster-map 1.2.24**: the page opens from Setup MMI, a setting
+(TEL key) was saved twice and read back. The other eight firmwares are host-tested only. `system/audi-old/` adds an
 "Add-on settings" row at the bottom of Setup MMI that opens our page in the same list. One jar for all nine
 AU57x firmwares we have: `MHI2_ER_AU57x_K3663`, `P3634`, `K2570`, `K2589`, `MHI2_US_AU57x_K3341`, `K3324`, `K0538`,
 `K0539`, `MHI2_CN_AU57x_K1006`. Next: one car (K3663), then a main-menu entry.
@@ -97,6 +98,8 @@ So the front-end is:
 
 ## Open, only a car can tell
 
-- Does the page draw at once after the press? Are the hint rows readable, is 44 characters the right width?
-- Does the row's press and Back arrive the way the code reads?
+- Answered by the K3663 photos (2026-12-26): the page draws, hints are readable. About 38 characters fit before a row
+  ends in "...", so rows that open a level show only their name here, without the number of settings. A hint row had
+  the arrow of a row to press: now it has none (the car's image cell draws nothing without pictures; not seen in a car yet).
+- Back through every level: not in the car's log yet.
 - A main-menu entry (rocket): the main menu is another module (3D wizard), not looked at yet.

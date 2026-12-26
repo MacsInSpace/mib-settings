@@ -1,7 +1,7 @@
 # One line per firmware the jar is built and tested against: name, train, rows in the
 # factory Setup MMI list, and the sha256 of the factory Activator and
 # SettingsScreenFactory, then the class that builds the Setup MMI list (screen 110024) and its sha256
-# (classes converted with luka-dev/jxe2jar at 9eeb45bb). Host-tested 2026-12-25, not car-tested.
+# (classes converted with luka-dev/jxe2jar at 9eeb45bb). Host-tested; k3663 works in a car (2026-12-26).
 k1006 MHI2_CN_AU57x_K1006_2 15 ac65ce5aea6a3e8ab7c5270c6afe4f012266cbbe855c96dcc67ff133dac02727 dc1fd0b846b61b9b12e3fe57c1d7ce81c6561f6fe5eb73d34a9848727b23e437 SettingsScreenBag2 526f02b56b7577755a1d09dc163402d378308e1de761ab0e193dd32abeb438c5
 k2570 MHI2_ER_AU57x_K2570 13 ac65ce5aea6a3e8ab7c5270c6afe4f012266cbbe855c96dcc67ff133dac02727 211f365de27c8dc80935ba9e260bdb109a5c289cd858e398f44a55fe4ce6c8e3 SettingsScreenBag1 6fcf0f45e8116c96b4834278cf78f1fbb51cb1c4423474034520edd23b3f5992
 k2589 MHI2_ER_AU57x_K2589 13 ac65ce5aea6a3e8ab7c5270c6afe4f012266cbbe855c96dcc67ff133dac02727 211f365de27c8dc80935ba9e260bdb109a5c289cd858e398f44a55fe4ce6c8e3 SettingsScreenBag1 8d92367c2659cde6b7bc438bfc104fdf729da98162f1fb2e4fcb41145e66eb2c

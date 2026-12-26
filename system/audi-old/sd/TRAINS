@@ -1,5 +1,5 @@
 # A6/A7 C7.5 (AU57x). One jar for all: the same bytes come out of a build against each of these
-# (system/audi-old/CARS). Not car-tested yet. Units report a variant number (K3663_1), which is allowed.
+# (system/audi-old/CARS). Car-tested: K3663. Units report a variant number (K3663_1), which is allowed.
 MHI2_ER_AU57x_K3663
 MHI2_ER_AU57x_P3634
 MHI2_ER_AU57x_K2570

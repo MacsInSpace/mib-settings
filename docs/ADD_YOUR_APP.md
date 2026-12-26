@@ -60,7 +60,7 @@ MENU > Add-on settings (rocket tile), then
 your title > your groups > your settings, each level one list that scrolls (touch or the
 knob), like the factory setup lists. Use `group` for sections, `level advanced` for what
 most owners never touch, and `only` for settings that exist on some cars only: the page
-hides them elsewhere. A choice the owner picks is saved at once by `mset.sh` (checked,
+hides them elsewhere. Put one car's own groups behind `under "Model specific" "<the car>"`. A choice the owner picks is saved at once by `mset.sh` (checked,
 backed up, written, read back); `apply install` settings are shown grey and read-only: give
 them a `writer` that does what your installer does instead (spec/MSD.md), so every row works. Keep each `label` under about
 35 characters so it fits beside its value; past 24 settings the last row becomes "More".

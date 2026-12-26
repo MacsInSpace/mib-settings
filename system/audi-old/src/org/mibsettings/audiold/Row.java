@@ -2,6 +2,7 @@
 package org.mibsettings.audiold;
 
 import de.audi.atip.hmi.event.KeyEvent;
+import de.audi.tghu.hmi.view.ImageCellWidget;
 import de.audi.tghu.hmi.view.LabelCellWidget;
 import de.audi.tghu.hmi.view.SubmenuWidget;
 
@@ -13,11 +14,16 @@ final class Row extends SubmenuWidget {
     int item = -1;
     /** The menu moves the cursor to the row that says it is selected. Ours says so until it has been drawn once. */
     private boolean wanted;
+    /** The arrow at the end of a row that can be pressed. */
+    private final int[] arrow;
+    private final int[] arrowRtl;
 
     Row(SettingsPage owner, int number, int[] pictures, int[] picturesRtl) {
         page = owner;
         index = number;
         setLabelId(Texts.FIRST + number);
+        arrow = pictures;
+        arrowRtl = picturesRtl;
         setBitmaps(pictures);
         setBitmapsRtl(picturesRtl);
         setEvent(0);
@@ -26,8 +32,21 @@ final class Row extends SubmenuWidget {
     void show(String text, int newItem) {
         item = newItem;
         setFocusable(newItem >= 0);
+        arrow(newItem >= 0);
         text(text);
         setVisible(true);
+    }
+
+    /** Without pictures the car's cell draws nothing: a line of explanation must not look like something to press. */
+    private void arrow(boolean on) {
+        int[] now = on ? arrow : null;
+        int[] nowRtl = on ? arrowRtl : null;
+        setBitmaps(now);
+        setBitmapsRtl(nowRtl);
+        if (cells != null && cells.length > 1 && cells[1] instanceof ImageCellWidget) {
+            ((ImageCellWidget) cells[1]).setBitmaps(now);
+            ((ImageCellWidget) cells[1]).setBitmapsRtl(nowRtl);
+        }
     }
 
     void text(String text) {

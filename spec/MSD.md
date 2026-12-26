@@ -69,7 +69,7 @@ action savelogs
 | `slider KEY` | `label`, `limits MIN MAX STEP` (integers) | `unit`, ... |
 | `info KEY` | `label` | `help` |
 | `action ID` | `label`, `run` | `confirm "text"`, `level` |
-| `group "Name"` | | `level` (applies to the elements after it) |
+| `group "Name"` | | `level`, `only`, `needs` (apply to the elements after it), `under` |
 
 `apply`: `live` | `connect` | `reboot` | `install` (default `reboot`). `install` means the
 app's installer reads the setting from its card: the page shows it but never changes it
@@ -85,6 +85,18 @@ installer writes, such as `CLUSTERMAP_HAS=hwdecode arrows`. Use it for what depe
 unit and not only on the train. A setting's own `needs` replaces its group's. While
 nothing is stored under KEY (an older install) everything shows; an empty value hides
 every row that needs a word. It only hides rows: `mset.sh` still accepts the key.
+
+`under "Menu" ["Menu" ["Menu"]]` (on a group): the submenus the group sits in, outermost
+first. Groups under the same names share one row, at the place of the first of them. Use
+it for one car's own settings, together with `only`, so other cars don't see the submenu:
+
+```
+group "Keys"
+    under    "Model specific" "Audi A6 / A7 C7.5"
+    only     *_AU57x_*
+```
+
+A page from before `under` (2026-12-26) ignores it and shows the group on the first level.
 
 Groups are sub-pages: an app with more than one group opens to its group list. Settings
 marked `level advanced` sit behind an "Advanced" row at the end of their group.
