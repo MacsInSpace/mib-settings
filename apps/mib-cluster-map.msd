@@ -135,6 +135,18 @@ switch CLUSTERMAP_KEEP_ARROWS
     needs    arrows
     writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
 
+# One setting for both phones: the installer fills in the car maker's own free area per view.
+# "fit": this car and cockpit window have numbers. Shown in both groups, as equals.
+switch CLUSTERMAP_FIT_DIALS
+    label    "Fit to dials (test)"
+    on       1
+    off      0
+    default  0
+    apply    reboot
+    needs    fit
+    writer   "/mnt/app/eso/lib/gal_dualscreen/pkg/scripts/apply_setting.sh"
+    help     "Android Auto and CarPlay: the car and the cards stay clear of the dials. Your own numbers win."
+
 # The green menu's view buttons: only with GAL_SECONDARY_LARGE_INSETS or _SPORT_INSETS set
 # (else the script says so and changes nothing).
 action viewclassic
