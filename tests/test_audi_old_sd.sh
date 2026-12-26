@@ -111,6 +111,11 @@ else
     bad "mib-cluster-map's scripts are not mounted at /cm"
 fi
 
+# a page from an earlier test card is replaced, with its definition, and stays one line in lsd.sh
+setup; clustermap; run install.sh; I="$D/mibsettings/apps/mib-cluster-map"
+echo old > "$U"; echo old > "$I.msd"; echo old > "$I.idx"
+run install.sh; [ $? -eq 0 ] && same "$P/$JARNAME" "$U" && same "$P/apps/mib-cluster-map.msd" "$I.msd" &&
+    same "$P/apps/mib-cluster-map.idx" "$I.idx" && loads && ok || { bad "installing over an older page"; cat "$T/out"; }
 # software update route
 setup; swdl
 grep -q 'Mode: install' "$R" && grep -q '^MSET_INSTALL_OK' "$R" && ok || { bad "update installs"; cat "$R"; }

@@ -1,4 +1,4 @@
-mib-settings, test build for the Audi A6 / A7 C7.5 (AU57x). NOT YET TRIED IN A CAR.
+mib-settings, test build for the Audi A6 / A7 C7.5 (AU57x). Tried in one car so far (K3663).
 Your firmware name must be in the file TRAINS (install.sh refuses every other).
 
 What it does
