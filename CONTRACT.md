@@ -57,7 +57,7 @@ The plan is to become the `.msd` reader that runs as one extension of the shared
 
 For a mod that draws in the same cockpit window as mib-cluster-map. Written by
 [L0r3kp](https://github.com/L0r3kp) for MIBDash
-([mib-cluster-map#262](https://github.com/MacsInSpace/mib-cluster-map/issues/262)).
+([mib2h-cluster-map#262](https://github.com/MacsInSpace/mib2h-cluster-map/issues/262)).
 
 1. Create `/tmp/clustermap.yield`. Within about 2.5 s the phone map stops and the stock
    map is given back.
@@ -67,7 +67,7 @@ For a mod that draws in the same cockpit window as mib-cluster-map. Written by
 4. When done: stop your player, give the stock map back, then remove the file.
 
 Full description:
-[Development.md](https://github.com/MacsInSpace/mib-cluster-map/blob/main/docs/Development.md#yield-file).
+[Development.md](https://github.com/MacsInSpace/mib2h-cluster-map/blob/main/docs/Development.md#yield-file).
 
 Limits: it covers the **Android Auto** map only, not the CarPlay map. It is a short
 loan, not an off switch: to keep the map off, set `GAL_DUALSCREEN_ENABLE=0`. A settings
